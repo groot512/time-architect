@@ -21,6 +21,9 @@ function fresh() {
     profile: { name: '', weeklyHours: 6, energy: 'pm', interests: [], values: [], answers: {}, onboarded: false },
     manifesto: { text: '', versions: [] },
     weeks: {}, inquiries: [], experiences: [], checkins: [], gatherInterest: [], gatherIdeas: [],
+    diag: [],
+    share: { profile: { name: '', intro: '', teach: [], learn: [], contact: '' }, sessions: [], sentCount: 0 },
+    wallet: { tx: [{ id: 'welcome', kind: 'time', amt: 3, dir: 'in', who: '시간의 설계자', memo: '환영 시간', src: 'welcome', at: new Date().toISOString() }], tokens: [] },
     settings: { ai: { base: 'https://openrouter.ai/api/v1', model: 'openrouter/auto', key: '' } }
   };
 }
@@ -69,23 +72,30 @@ const ICONS = {
 };
 const ico = (k) => `<svg class="ico" viewBox="0 0 24 24">${ICONS[k]}</svg>`;
 const NAV = [
-  ['home', '오늘'], ['direction', '나의 방향'], ['time', '나의 시간'], ['explore', '탐구 노트'], ['reflect', '경험·성찰'],
-  ['worldview', '나의 세계관'], ['together', '관계·모임'], ['settings', '설정·원칙']
+  ['home', '오늘'], ['direction', '나의 방향'], ['diagnose', '나다움 진단'], ['time', '나의 시간'], ['explore', '탐구 노트'], ['reflect', '경험·성찰'],
+  ['worldview', '나의 세계관'], ['together', '관계·나눔'], ['wallet', '가치 지갑'], ['vision', '비전'], ['settings', '설정·원칙']
 ];
+ICONS.diagnose = '<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/><path d="M17 3l4 0 0 4"/>';
+ICONS.wallet = '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/><path d="M7 6l8-3 2 3"/>';
+ICONS.methods = ICONS.explore;
+ICONS.vision = '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>';
 function go(v) { location.hash = '#/' + v; }
 
 /* ---------- router ---------- */
 function route() { const p = (location.hash || '#/home').replace(/^#\//, '').split('/'); return { v: p[0] || 'home', id: p[1] }; }
 function render() {
   const r = route();
-  if (!S.profile.onboarded && !['direction', 'settings'].includes(r.v)) { if (r.v !== 'direction') { location.replace('#/direction'); return; } }
+  if (!S.profile.onboarded && !['direction', 'settings', 's', 'diagnose', 'vision', 'methods', 'cards'].includes(r.v)) { if (r.v !== 'direction') { location.replace('#/direction'); return; } }
   const navOn = r.v === 'more' ? 'more' : r.v;
   $('side').innerHTML = `<div class="brand"><img src="icon.svg" alt=""><div><b>시간의 설계자</b><small>THE TIME ARCHITECT</small></div></div>` +
-    NAV.map(([k, l], i) => (i === 5 ? '<div class="sep"></div>' : '') + `<a href="#/${k}" class="${navOn === k ? 'on' : ''}">${ico(k)}${l}</a>`).join('') +
+    NAV.map(([k, l], i) => (i === 6 ? '<div class="sep"></div>' : '') + `<a href="#/${k}" class="${navOn === k ? 'on' : ''}">${ico(k)}${l}</a>`).join('') +
     `<div class="foot">AI는 제안하고, 선택은 당신이 합니다.<br>기록은 이 기기에만 저장됩니다.</div>`;
   const mob = [['home', '오늘'], ['direction', '방향'], ['time', '시간'], ['explore', '탐구'], ['reflect', '성찰']];
   $('bottom').innerHTML = mob.map(([k, l]) => `<a href="#/${k}" class="${navOn === k ? 'on' : ''}">${ico(k)}${l}</a>`).join('');
-  const views = { home: vHome, direction: vDirection, time: vTime, explore: vExplore, reflect: vReflect, worldview: vWorldview, together: vTogether, settings: vSettings, more: vMore };
+  const views = { home: vHome, direction: vDirection, time: vTime, explore: vExplore, reflect: vReflect, worldview: vWorldview, together: vTogether, settings: vSettings, more: vMore,
+    diagnose: vDiagnose, wallet: vWallet, vision: vVision, methods: vMethods, circle: vCircle, cards: vCards, s: vShared };
+  if (r.v !== 'diagnose') ui.diagResult = null;
+  if (r.v !== 'circle' && typeof stopCircle === 'function') stopCircle();
   $('view').innerHTML = (store.memory ? '<p class="notice" style="margin:0 0 16px">이 브라우저 환경에서는 저장소가 차단되어 있어 새로고침하면 기록이 사라져요. 일반 브라우저 창에서 열어 주세요.</p>' : '') + (views[r.v] || vHome)(r.id);
   window.scrollTo(0, 0);
   if (r.v === 'reflect' && r.id) { const c = $('chatbox'); if (c) c.scrollTop = c.scrollHeight; }
@@ -127,6 +137,7 @@ function vHome() {
   <div class="eyebrow">${fmtDate(ymd())} · 이번 주</div>
   <h1>${S.profile.name ? esc(S.profile.name) + '님, ' : ''}이번 주의 시간을 어떻게 살아볼까요?</h1>
   <p class="lead">시간을 관리하는 것이 아니라, 삶을 설계합니다. 발견 → 설계 → 실천 → 성찰 → 갱신.</p>
+  ${visionBanner()}<div class="mt16"></div>
   <div class="loop">${steps.map(([k, l, sub]) => `<div class="step ${s[k] ? 'done' : ''} ${s.now === k ? 'now' : ''}"><b>${l}</b><span>${sub}</span></div>`).join('')}</div>
   <div class="grid g2 mt16">
     <div class="card deep"><div class="eyebrow" style="color:#d8b98a">다음 한 걸음</div><h2 style="color:#fff">${next[0]}</h2><p class="muted mt0">${next[1]}</p><button class="btn gold" onclick="go('${next[2]}')">${next[3]}</button></div>
@@ -171,6 +182,7 @@ function vDirection() {
   <div class="card"><label class="f mt0" for="mf">지금의 나는 어떤 삶을 살고 싶은가</label><textarea id="mf" style="min-height:150px">${esc(S.manifesto.text)}</textarea>
   <div class="row mt8"><button class="btn" onclick="saveManifesto()">새 버전으로 저장</button><button class="btn ghost" onclick="draftManifesto()">가치·관심사로 초안 만들기</button>${aiReady() ? '<button class="btn ghost" onclick="aiManifestoHelp()">AI에게 질문 받기</button>' : ''}</div>
   <div id="mfHelp"></div></div></section>
+  <section><div class="row between"><h2 class="mt0">나다움 진단</h2><button class="link small" onclick="go('diagnose')">진단 모두 보기</button></div>${reportHtml()}</section>
   <section><h2>나의 질문들</h2><div class="card flat">${Object.entries(p.answers).filter(([, a]) => a).map(([q, a]) => `<p class="mt0"><span class="small muted">${esc(q)}</span><br>${esc(a)}</p>`).join('') || '<p class="muted mt0">아직 답한 질문이 없어요.</p>'}
   <button class="btn ghost sm" onclick="ui.ob={step:0,d:JSON.parse(JSON.stringify(S.profile))};render()">방향 다시 탐색하기</button></div></section>`;
 }
@@ -280,7 +292,7 @@ function vTime() {
 }
 function planRow(p, wk) {
   return `<li class="item"><div><b>${esc(p.t)}</b><div class="row mt8"><span class="tag">${catLabel(p.c)}</span><span class="tag line">${p.m}분</span>${p.inq ? '<span class="tag gold">탐구 연결</span>' : ''}</div></div>
-  <div class="row"><button class="btn sm ${p.done ? '' : 'soft'}" onclick="togglePlan('${wk}','${p.id}')">${p.done ? '✓ 했어요' : '했어요'}</button><button class="link small" onclick="removePlan('${wk}','${p.id}')">빼기</button></div></li>`;
+  <div class="row"><button class="btn sm ${p.done ? '' : 'soft'}" onclick="togglePlan('${wk}','${p.id}')">${p.done ? '✓ 했어요' : '했어요'}</button><button class="link small" onclick="inviteModal('${wk}','${p.id}')">초대</button><button class="link small" onclick="removePlan('${wk}','${p.id}')">빼기</button></div></li>`;
 }
 function addPlan(idx, day = null, part = null) {
   const a = D.activities[idx], w = week(curWeekKey());
@@ -341,7 +353,7 @@ function vInquiry(id) {
   return `<button class="link small" onclick="go('explore')">‹ 모든 질문</button>
   <div class="eyebrow mt16">탐구 질문</div><h1>${esc(q.question)}</h1>${q.why ? `<p class="lead">${esc(q.why)}</p>` : '<p class="lead"></p>'}
   <div class="row"><select onchange="setInq('${id}','status',this.value)" style="width:auto">${[['open', '탐구 중'], ['rest', '잠시 쉬는 중'], ['closed', '마무리']].map(([k, l]) => `<option value="${k}" ${q.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-  <button class="btn soft sm" onclick="inqToPlan('${id}')">이번 주 경험으로 옮기기</button><button class="link small" style="color:var(--danger)" onclick="delInq('${id}')">삭제</button></div>
+  <button class="btn soft sm" onclick="inqToPlan('${id}')">이번 주 경험으로 옮기기</button><button class="btn sm" onclick="shareInqModal('${id}')">탐구 공유하기</button>${q.origin ? `<span class="tag gold">${esc(q.origin)}님에게서 받음</span>` : ''}<button class="link small" style="color:var(--danger)" onclick="delInq('${id}')">삭제</button></div>
   ${q.status === 'closed' ? `<div class="card gold mt16"><label class="f mt0" for="inqIns">이 질문을 통해 알게 된 것 / 바뀐 생각</label><textarea id="inqIns" onchange="setInq('${id}','insight',this.value)">${esc(q.insight || '')}</textarea></div>` : ''}
   <div class="grid g2 mt16">
   <div class="card"><div class="row between"><h3 class="mt0">질문 쪼개기</h3><div class="row"><button class="btn sm soft" onclick="genSubqs('${id}')">질문 제안</button>${aiReady() ? `<button class="btn sm ghost" onclick="aiSubqs('${id}')">AI 제안</button>` : ''}</div></div>
@@ -356,6 +368,7 @@ function vInquiry(id) {
   <div class="card"><h3 class="mt0">사유 노트</h3><ul class="list">${q.notes.map((n) => `<li><div style="white-space:pre-wrap">${esc(n.t)}</div><div class="tiny muted">${n.at.slice(0, 10)}</div></li>`).join('') || '<li class="muted small">떠오르는 생각을 그대로 적어요.</li>'}</ul>
     <textarea id="noteIn" style="min-height:70px" placeholder="지금 드는 생각"></textarea><button class="btn sm mt8" onclick="addNote('${id}')">남기기</button></div>
   </div>
+  ${inqMethods(q)}
   <section><h2>탐구 동반자와 대화</h2><div class="card">
   ${aiReady() ? `<div class="chat" id="inqChat">${(q.chat || []).map((m) => `<div class="msg ${m.r === 'u' ? 'a' : 'q'}">${esc(m.t)}${m.r === 'ai' ? '<span class="src">AI 응답 · 사실은 출처로 확인하세요</span>' : ''}</div>`).join('') || '<p class="small muted">질문을 구체화하거나, 다른 관점을 물어보거나, 직접 해 볼 작은 실험을 함께 찾아요.</p>'}</div>
     <div class="row mt8"><input type="text" id="chatIn" placeholder="예: 이 질문을 주말에 직접 확인할 방법은?" style="flex:1" onkeydown="if(event.key==='Enter')inqChat('${id}')"><button class="btn" onclick="inqChat('${id}')">보내기</button></div>`
@@ -411,13 +424,15 @@ function openExpForm(ctx = {}) {
   <label class="f">즐거움</label><div class="chips">${[1, 2, 3, 4, 5].map((n) => radioChip('exJ', n, '●'.repeat(n), n === 3)).join('')}</div>
   <label class="f">에너지</label><div class="chips">${radioChip('exE', 'up', '채워졌어요', true)}${radioChip('exE', 'flat', '그대로', false)}${radioChip('exE', 'down', '소모됐어요', false)}</div>
   <label class="f">함께</label><div class="chips">${radioChip('exW', 'solo', '혼자', true)}${radioChip('exW', 'with', '누군가와', false)}</div>
+  <label class="f" for="exWho">함께한 사람 (선택)</label><input type="text" id="exWho" placeholder="예: 숙진, 산책 모임 여러분">
+  <label class="f">어떤 나다움에 가까웠나요? (선택)</label><div class="chips">${PILLARS.map((p) => chip('exP', p.k, false, 'gold')).join('')}</div>
   ${S.inquiries.length ? `<label class="f" for="exQ">연결된 탐구 질문</label><select id="exQ"><option value="">없음</option>${S.inquiries.map((q) => `<option value="${q.id}" ${pre.inq === q.id ? 'selected' : ''}>${esc(q.question)}</option>`).join('')}</select>` : ''}
   <label class="f" for="exN">한 줄 메모 (선택)</label><textarea id="exN" style="min-height:60px"></textarea>
   <div class="row mt24" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn ghost" onclick="saveExp(false)">저장만</button><button class="btn" onclick="saveExp(true)">저장하고 회고하기</button></div>`);
 }
 function saveExp(thenReflect) {
   const title = val('exT'); if (!title) return toast('무엇을 했는지 적어 주세요');
-  const e = { id: uid(), title, date: $('exD').value || ymd(), cat: $('exC').value, selfChosen: picked('exS')[0], offline: picked('exO')[0] !== '0', joy: +picked('exJ')[0], energy: picked('exE')[0], with: picked('exW')[0], inquiryId: $('exQ')?.value || '', note: val('exN'), values: [], reflection: [], createdAt: new Date().toISOString() };
+  const e = { id: uid(), title, date: $('exD').value || ymd(), cat: $('exC').value, selfChosen: picked('exS')[0], offline: picked('exO')[0] !== '0', joy: +picked('exJ')[0], energy: picked('exE')[0], with: picked('exW')[0], inquiryId: $('exQ')?.value || '', note: val('exN'), who: val('exWho'), pillars: picked('exP'), together: [], values: [], reflection: [], createdAt: new Date().toISOString() };
   S.experiences.push(e);
   const c = window._expCtx || {}; if (c.planId) { const p = week(c.planWk).plans.find((x) => x.id === c.planId); if (p) { p.expId = e.id; p.done = true; } }
   save(); closeModal(); if (crisisCheck(e.note)) return; toast('기록했어요');
@@ -430,6 +445,7 @@ function vReflect(id) {
   return `<div class="eyebrow">경험·성찰 · Reflect</div><h1>경험하고, 돌아보기</h1>
   <p class="lead">무엇이 즐거웠는지, 무엇이 나를 채웠는지. 의미는 AI가 아니라 내가 해석합니다.</p>
   <div class="row"><button class="btn" onclick="openExpForm()">+ 경험 기록</button><button class="btn ${ck ? 'ghost' : 'gold'}" onclick="openCheckin()">${ck ? '이번 주 체크인 수정' : '주간 체크인 (1분)'}</button></div>
+  ${togetherKitHtml()}
   ${checkinChart()}
   <section><h2>경험 기록</h2>${list.length ? `<div class="card flat"><ul class="list">${list.map(expRow).join('')}</ul></div>` : '<div class="card flat empty">기록이 쌓이면 나의 가치와 방향이 보이기 시작해요.</div>'}</section>`;
 }
@@ -463,6 +479,7 @@ function vReflection(id) {
   return `<button class="link small" onclick="go('reflect')">‹ 경험 목록</button>
   <div class="eyebrow mt16">대화형 회고</div><h1>${esc(e.title)}</h1>
   <div class="row"><span class="tag">${catLabel(e.cat)}</span><span class="small muted">${fmtDate(e.date)} · 즐거움 ${e.joy}/5 · ${{ up: '에너지 채워짐', flat: '에너지 그대로', down: '에너지 소모' }[e.energy] || ''}</span><button class="link small" style="color:var(--danger)" onclick="delExp('${id}')">삭제</button></div>
+  ${(e.pillars || []).length || e.who ? `<div class="row mt8">${(e.pillars || []).map((p) => `<span class="tag gold">${esc(p)}</span>`).join('')}${e.who ? `<span class="small muted">함께: ${esc(e.who)}</span>` : ''}</div>` : ''}
   ${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}
   <div class="card mt16"><div class="chat" id="chatbox">
     ${r.map((x) => `<div class="msg q">${esc(x.q)}${x.ai ? '<span class="src">AI 동반자의 질문</span>' : ''}</div><div class="msg a">${esc(x.a)}</div>`).join('')}
@@ -473,7 +490,7 @@ function vReflection(id) {
     <div class="row mt8" style="justify-content:space-between"><span class="tiny muted">${stepIdx + 1} / ${flow.length}${aiReady() ? ' · AI 동반자 연결됨' : ''}</span><div class="row"><button class="link small" onclick="answerReflect('${id}',true)">건너뛰기</button><button class="btn" id="rvBtn" onclick="answerReflect('${id}')">답하기</button></div></div>`
       : `<div class="card sage flat mt16"><h3 class="mt0">회고를 마쳤어요</h3>${(e.values || []).length ? `<p class="mt0">이 경험에서 드러난 가치: ${e.values.map((v) => `<span class="tag gold">${esc(v)}</span>`).join(' ')}</p>` : ''}<p class="small muted">이 경험이 나의 방향에 무언가를 더했다면, 선언문을 고쳐 써 보세요. 아무것도 바꾸지 않아도 좋아요.</p>
       <div class="row"><button class="btn sm" onclick="go('direction')">선언문 고쳐 쓰기</button><button class="btn sm ghost" onclick="go('time')">다음 주 설계</button><button class="btn sm ghost" onclick="openCheckin()">주간 체크인</button></div></div>`}
-  </div>`;
+  </div>${reflectTogetherBox(e)}`;
 }
 async function answerReflect(id, skip) {
   const e = S.experiences.find((x) => x.id === id), flow = D.reflectionFlow, i = e.reflection.length;
@@ -509,6 +526,7 @@ function vWorldview() {
   <p class="lead">한 번 완성되는 것이 아니라 경험을 통해 계속 수정되는 지도입니다.</p>
   <div class="card">${worldMap()}<div class="legend mt8"><span><i style="background:#a07845"></i>가치</span><span><i style="background:#285947"></i>탐구 질문</span><span><i style="background:#8fb4a0"></i>경험</span><span><i style="background:#cbd8d0"></i>관심사</span></div></div>
   <div class="grid g2 mt16">
+  ${pillarBalance()}
   <div class="card"><h3 class="mt0">경험에서 드러난 가치</h3><p class="tiny muted mt0">최근 4주 vs 그 이전 · 회고에서 내가 고른 가치</p>
   ${allV.length ? allV.map((v) => `<div class="mt8"><div class="row between small"><b>${esc(v)}</b><span class="muted">${recent[v] || 0} / ${before[v] || 0}</span></div><div class="bar"><i style="width:${(recent[v] || 0) / maxV * 100}%"></i></div><div class="bar gold" style="height:4px;margin-top:2px;opacity:.6"><i style="width:${(before[v] || 0) / maxV * 100}%"></i></div></div>`).join('') : '<p class="muted small">회고에서 가치를 고르면 여기에 쌓여요.</p>'}
   ${S.profile.values.length ? `<p class="small mt16"><span class="muted">처음 고른 가치 중 아직 경험에 나타나지 않은 것:</span> ${S.profile.values.filter((v) => !allV.includes(v)).map((v) => `<span class="tag line">${esc(v)}</span>`).join(' ') || '없음'}</p>` : ''}</div>
@@ -543,7 +561,7 @@ function worldMap() {
 }
 
 /* ---------- together ---------- */
-function vTogether() {
+function vTogetherLegacy() {
   const ints = S.profile.interests;
   const gs = [...D.gatherings].sort((a, b) => b.i.filter((x) => ints.includes(x)).length - a.i.filter((x) => ints.includes(x)).length);
   return `<div class="eyebrow">관계·모임 · Together</div><h1>공통의 질문으로 만나기</h1>
@@ -586,7 +604,7 @@ function vSettings() {
   <p class="tiny muted mt24">시간의 설계자 MVP v0.1 · 2026.12 · 「의미의 결핍」 보고서와 서비스 기획안(v1.0)을 바탕으로 만든 검증용 프로토타입입니다. <a href="https://groot512.github.io/hub/time-architect/time_architect_service_plan.html" target="_blank" rel="noopener">기획안 보기</a></p>`;
 }
 function vMore() {
-  return `<h1>더보기</h1><div class="grid mt16">${[['worldview', '나의 세계관', '질문·가치·경험의 연결 지도'], ['together', '관계·모임', '공통의 질문으로 만나는 소규모 모임'], ['settings', '설정·원칙', 'AI 연결, 데이터 내보내기, 설계 원칙']].map(([k, t, d]) => `<a class="card row" style="text-decoration:none;color:inherit" href="#/${k}">${ico(k)}<div><b>${t}</b><div class="small muted">${d}</div></div></a>`).join('')}</div>`;
+  return `<h1>더보기</h1><div class="grid mt16">${[['diagnose', '나다움 진단', '아름다운 나 = 나다운 나, 10가지 셀프 진단'], ['worldview', '나의 세계관', '질문·가치·경험의 연결 지도'], ['together', '관계·나눔', '멘토·튜터가 되고, 배움을 청하고, 모임에 참여'], ['wallet', '가치 지갑', '햇살 · 소금 · 긍정에너지 · 시간'], ['methods', '탐구 방법', '질문을 탐색하는 11가지 방법'], ['vision', '비전', '사람을 사람답게: 취향 · 취미 · 교양 · 나눔'], ['settings', '설정·원칙', 'AI 연결, 데이터 내보내기, 설계 원칙']].map(([k, t, d]) => `<a class="card row" style="text-decoration:none;color:inherit" href="#/${k}">${ico(k)}<div><b>${t}</b><div class="small muted">${d}</div></div></a>`).join('')}</div>`;
 }
 function saveAi() { S.settings.ai = { base: val('aiB').replace(/\/$/, ''), model: val('aiM'), key: val('aiK') }; save(); toast('저장했어요'); render(); }
 async function testAi() { saveAi(); const o = $('aiOut'); o.textContent = '테스트 중…'; try { const r = await ai([{ role: 'user', content: '연결 확인입니다. "연결됐어요" 한 마디만 답해 줘.' }]); $('aiOut').textContent = '✓ ' + r.slice(0, 80); } catch (e) { $('aiOut').textContent = '✕ ' + e.message; } }
@@ -646,7 +664,14 @@ function loadDemo() {
   S.checkins = [{ week: lw2, satisfaction: 2, autonomy: 2, clarity: 2, burden: 2, note: '', at: ago(14) }, { week: lw, satisfaction: 4, autonomy: 4, clarity: 3, burden: 1, note: '함께 걷는 게 좋았다.', at: ago(7) }];
   const w = week(wk); w.free = { '1-pm': true, '2-pm': true, '5-am': true, '6-pm': true };
   w.plans = [{ id: uid(), t: '겨울 새 이름 알아보기', c: 'explore', m: 45, day: 1, part: 'pm', done: todayIdx() > 1, inq: q2.id }, { id: uid(), t: '책 한 챕터 읽고 세 줄 남기기', c: 'explore', m: 40, day: 2, part: 'pm', done: false }, { id: uid(), t: '혼자 숲길 걸으며 새 소리 찾기', c: 'experience', m: 90, day: 5, part: 'am', done: false, inq: q2.id }, { id: uid(), t: '창밖·하늘 바라보며 차 한 잔', c: 'rest', m: 20, day: 6, part: 'pm', done: false }];
-  S.gatherInterest = ['g1']; ui.ob = null; save(); closeModal(); toast('예시 데이터를 불러왔어요'); go('home'); render();
+  S.gatherInterest = ['g1'];
+  const pl = ['취향', '취미', '교양', '나눔']; S.experiences.forEach((e, i) => { e.pillars = [pl[i % 4]]; e.together = []; });
+  S.experiences[3].together = [{ from: '숙진', answers: [{ q: '그날 가장 기억에 남는 장면은?', a: '직박구리 소리에 다 같이 멈춰 섰던 순간.' }], at: ago(6), mode: '오프라인' }];
+  S.share.profile = { name: '', intro: '숲과 동네 이야기를 좋아하는 사람', teach: [{ t: '엑셀 기초', desc: '가계부 정리부터', mode: '온라인' }], learn: [{ t: '동네 나무·들꽃 이름', desc: '', mode: '오프라인' }], contact: '' };
+  S.share.sessions = [{ id: uid(), role: 'learner', who: '숲길 할머니', topic: '동네 나무 이름 산책', date: addDays(lw, 5), hours: 1.5, mode: '오프라인', thanked: true }, { id: uid(), role: 'mentor', who: '동네 청년 H', topic: '엑셀 가계부 만들기', date: addDays(lw, 3), hours: 2, mode: '온라인', confirmed: true }];
+  S.wallet.tx.push({ id: uid(), kind: 'time', amt: 1.5, dir: 'out', who: '숲길 할머니', memo: '동네 나무 이름 산책', src: 'session', at: ago(9) }, { id: uid(), kind: 'sun', amt: 2, dir: 'out', who: '숲길 할머니', memo: '덕분에 숲이 달라 보여요', src: 'gift', at: ago(9) }, { id: uid(), kind: 'time', amt: 2, dir: 'in', who: '동네 청년 H', memo: '엑셀 가계부 만들기', src: 'session', at: ago(10) }, { id: uid(), kind: 'sun', amt: 3, dir: 'in', who: '동네 청년 H', memo: '차근차근 알려 주셔서 고마워요', src: 'gift', at: ago(10) }, { id: uid(), kind: 'salt', amt: 1, dir: 'in', who: '동네 청년 H', memo: '', src: 'gift', at: ago(10) });
+  S.diag = [{ id: uid(), tool: 'pillars', at: ago(15), scores: { 취향: 0.5, 취미: 0.33, 교양: 0.58, 나눔: 0.25 }, data: {} }, { id: uid(), tool: 'pillars', at: ago(1), scores: { 취향: 0.58, 취미: 0.5, 교양: 0.67, 나눔: 0.5 }, data: {} }, { id: uid(), tool: 'values', at: ago(14), scores: {}, data: { top: ['내면의 평화', '우정', '생태', '지식', '너그러움'], very: [], imp: [] } }, { id: uid(), tool: 'wheel', at: ago(14), scores: { '몸과 건강': 0.6, '마음과 쉼': 0.4, '관계와 가족': 0.7, '배움과 교양': 0.6, '취미와 놀이': 0.3, '취향과 아름다움': 0.5, '나눔과 공동체': 0.3, '일과 성장': 0.6 }, data: { focus: '취미와 놀이' } }];
+  ui.ob = null; save(); closeModal(); toast('예시 데이터를 불러왔어요'); go('home'); render();
 }
 
 /* ---------- boot ---------- */
