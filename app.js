@@ -38,7 +38,7 @@ const aiReady = () => !!S.settings.ai.key;
 
 /* ---------- ui helpers ---------- */
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200); }
-function openModal(html) { $('modal-root').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`; const f = $('modal-root').querySelector('input,textarea'); if (f) setTimeout(() => f.focus(), 30); }
+function openModal(html) { $('modal-root').innerHTML = `<div class="modal-bg" onmousedown="this.dataset.down=event.target===this?'1':''" onclick="if(event.target===this&&this.dataset.down)closeModal()"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`; const f = $('modal-root').querySelector('input,textarea'); if (f) setTimeout(() => f.focus(), 30); }
 function closeModal() { $('modal-root').innerHTML = ''; }
 function chip(group, label, on, cls = '') { return `<span class="chip ${cls} ${on ? 'on' : ''}" data-group="${group}" data-v="${esc(label)}" onclick="this.classList.toggle('on')">${esc(label)}</span>`; }
 function radioChip(group, value, label, on) { return `<span class="chip ${on ? 'on' : ''}" data-group="${group}" data-v="${esc(value)}" onclick="pickOne(this)">${esc(label)}</span>`; }
@@ -100,7 +100,7 @@ function loopStatus() {
     design: w.plans.length > 0,
     act: w.plans.some((p) => p.done) || exps.length > 0,
     reflect: exps.some((e) => (e.reflection || []).length >= 2),
-    renew: S.checkins.some((c) => c.week === wk) || S.manifesto.versions.some((v) => inWeek(v.at.slice(0, 10), wk))
+    renew: S.checkins.some((c) => c.week === wk) || S.manifesto.versions.some((v, i) => i > 0 && inWeek(v.at.slice(0, 10), wk))
   };
   s.now = ['discover', 'design', 'act', 'reflect', 'renew'].find((k) => !s[k]) || null;
   return s;
@@ -255,7 +255,7 @@ function vTime() {
   const hasRest = w.plans.some((p) => p.c === 'rest'), unplaced = w.plans.filter((p) => p.day == null);
   const cell = (di, part) => {
     const k = `${di}-${part}`, free = !!w.free[k], items = w.plans.filter((p) => p.day === di && p.part === part);
-    return `<button class="slot ${free ? 'free' : ''}" onclick="slotClick(${di},'${part}')" aria-label="${D.days[di]} ${part}">${free && !items.length ? '<span class="lbl">자유</span>' : ''}${items.map((p) => `<span class="it ${p.done ? 'done' : ''} ${p.c === 'rest' ? 'rest' : ''}">${p.done ? '✓ ' : ''}${esc(p.t)}</span>`).join('')}</button>`;
+    return `<button class="slot ${free ? 'free' : ''}" onclick="slotClick(${di},'${part}')" aria-label="${D.days[di]}요일 ${D.parts.find((x) => x.id === part).label}${free ? ' 자유시간' : ''}">${free && !items.length ? '<span class="lbl">자유</span>' : ''}${items.map((p) => `<span class="it ${p.done ? 'done' : ''} ${p.c === 'rest' ? 'rest' : ''}">${p.done ? '✓ ' : ''}${esc(p.t)}</span>`).join('')}</button>`;
   };
   return `
   <div class="eyebrow">나의 시간 · Design</div><h1>이번 주 자유시간 지도</h1>
