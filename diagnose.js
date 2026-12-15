@@ -67,7 +67,7 @@ function radar(labels, vals, prev, size = 300) {
   ${prev ? `<polygon points="${poly(prev)}" fill="none" stroke="#a07845" stroke-dasharray="4 3" stroke-width="1.5"/>` : ''}
   <polygon points="${poly(vals)}" fill="rgba(40,89,71,.22)" stroke="#285947" stroke-width="2"/>${vals.map((v, i) => { const [x, y] = pt(i, R * Math.max(0.02, v)); return `<circle cx="${x}" cy="${y}" r="3.5" fill="#285947"/>`; }).join('')}</svg>`;
 }
-const level = (p) => p >= 0.75 ? '높은 편' : p >= 0.5 ? '보통보다 높은 편' : p >= 0.3 ? '보통보다 낮은 편' : '낮은 편';
+const level = (p) => p >= 0.75 ? '높은 편' : p > 0.55 ? '보통보다 높은 편' : p >= 0.45 ? '보통' : p >= 0.25 ? '보통보다 낮은 편' : '낮은 편';
 
 /* ---------- 홈 ---------- */
 function vDiagnose(k) {
@@ -174,7 +174,8 @@ function resultHtml(k) {
   return body + again;
 }
 function interp(k, n, v) {
-  const hi = v >= 0.6;
+  if (k === 'bigfive' && v >= 0.45 && v <= 0.55) return '<div class="tiny muted" style="margin-top:3px">양쪽 성향을 고루 가지고 있어요.</div>';
+  const hi = v > 0.55;
   const M = {
     pillars: { 취향: ['나만의 기준이 분명해요. 그 감각을 기록으로 남겨 보세요.', '좋았던 것 세 가지를 매주 적으면 취향이 선명해져요.'], 취미: ['몰입하는 즐거움이 있어요. 함께할 사람을 찾아도 좋아요.', '잘하지 않아도 되는 작은 놀이 하나를 시작해 보세요.'], 교양: ['세계에 대한 호기심이 살아 있어요. 탐구 노트로 이어 가요.', '이번 주 낯선 분야의 글 한 편을 읽어 보세요.'], 나눔: ['나눔이 일상에 있어요. 멘토로 나서 보는 건 어떨까요?', '배움을 청하는 것부터가 나눔의 시작이에요.'] },
     needs: { 자율: ['스스로 고른 시간이 많아요.', '이번 주 “해야 해서”가 아닌 일 하나를 골라 보세요.'], 유능: ['해내는 감각이 살아 있어요.', '30분 안에 끝낼 수 있는 작은 완성을 만들어 보세요.'], 관계: ['든든한 연결이 있어요.', '먼저 안부 한 통을 보내 보세요.'] },
