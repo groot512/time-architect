@@ -31,7 +31,7 @@ const store = (() => { try { localStorage.setItem('__ta', '1'); localStorage.rem
 let S;
 try { S = JSON.parse(store.getItem(KEY)) || fresh(); } catch { S = fresh(); }
 S = Object.assign(fresh(), S);
-function save() { try { store.setItem(KEY, JSON.stringify(S)); } catch { toast('저장 공간이 부족해 기록을 저장하지 못했어요'); } }
+function save() { try { store.setItem(KEY, JSON.stringify(S)); } catch { toast('저장 공간이 부족해 기록을 저장하지 못했어요'); } if (typeof cloudQueue === 'function') cloudQueue(); }
 const ui = { weekOffset: 0, ob: null, chat: {}, filter: 'all' };
 
 function week(key) { if (!S.weeks[key]) S.weeks[key] = { free: {}, plans: [] }; return S.weeks[key]; }
@@ -85,19 +85,22 @@ function go(v) { location.hash = '#/' + v; }
 function route() { const p = (location.hash || '#/home').replace(/^#\//, '').split('/'); return { v: p[0] || 'home', id: p[1] }; }
 function render() {
   const r = route();
-  if (!S.profile.onboarded && !['direction', 'settings', 's', 'diagnose', 'vision', 'methods', 'cards'].includes(r.v)) { if (r.v !== 'direction') { location.replace('#/direction'); return; } }
+  const welcome = r.v === 'home' && !hasLocalData() && !S._started;
   const navOn = r.v === 'more' ? 'more' : r.v;
   $('side').innerHTML = `<div class="brand"><img src="icon.svg" alt=""><div><b>시간의 설계자</b><small>THE TIME ARCHITECT</small></div></div>` +
     NAV.map(([k, l], i) => (i === 6 ? '<div class="sep"></div>' : '') + `<a href="#/${k}" class="${navOn === k ? 'on' : ''}">${ico(k)}${l}</a>`).join('') +
-    `<div class="foot">AI는 제안하고, 선택은 당신이 합니다.<br>기록은 이 기기에만 저장됩니다.</div>`;
-  const mob = [['home', '오늘'], ['direction', '방향'], ['time', '시간'], ['explore', '탐구'], ['reflect', '성찰']];
-  $('bottom').innerHTML = mob.map(([k, l]) => `<a href="#/${k}" class="${navOn === k ? 'on' : ''}">${ico(k)}${l}</a>`).join('');
+    `<div class="foot"><div style="margin-bottom:10px">${accountChip(false)}</div>AI는 제안하고, 선택은 당신이 합니다.<br>${cloud.user ? '기록은 내 계정에 저장됩니다.' : '로그인 전 기록은 이 기기에만 저장됩니다.'}</div>`;
+  const mob = [['home', '오늘'], ['time', '시간'], ['explore', '탐구'], ['reflect', '성찰'], ['more', '전체']];
+  const moreOn = !['home', 'time', 'explore', 'reflect'].includes(r.v);
+  $('bottom').innerHTML = mob.map(([k, l]) => `<a href="#/${k}" class="${(k === 'more' ? moreOn : navOn === k) ? 'on' : ''}">${ico(k)}${l}</a>`).join('');
+  const tr = $('topRight'); if (tr) tr.innerHTML = accountChip(true);
   const views = { home: vHome, direction: vDirection, time: vTime, explore: vExplore, reflect: vReflect, worldview: vWorldview, together: vTogether, settings: vSettings, more: vMore,
     diagnose: vDiagnose, wallet: vWallet, vision: vVision, methods: vMethods, circle: vCircle, cards: vCards, s: vShared };
   if (r.v !== 'diagnose') ui.diagResult = null;
   if (r.v !== 'circle' && typeof stopCircle === 'function') stopCircle();
-  $('view').innerHTML = (store.memory ? '<p class="notice" style="margin:0 0 16px">이 브라우저 환경에서는 저장소가 차단되어 있어 새로고침하면 기록이 사라져요. 일반 브라우저 창에서 열어 주세요.</p>' : '') + (views[r.v] || vHome)(r.id);
-  window.scrollTo(0, 0);
+  $('view').innerHTML = (store.memory ? '<p class="notice" style="margin:0 0 16px">이 브라우저 환경에서는 저장소가 차단되어 있어 새로고침하면 기록이 사라져요. 일반 브라우저 창에서 열어 주세요.</p>' : '') + (welcome ? vWelcome() : (views[r.v] || vHome)(r.id));
+  document.body.classList.toggle('is-welcome', welcome);
+  const rk = location.hash; if (ui.lastRoute !== rk) { window.scrollTo(0, 0); ui.lastRoute = rk; }
   if (r.v === 'reflect' && r.id) { const c = $('chatbox'); if (c) c.scrollTop = c.scrollHeight; }
 }
 window.addEventListener('hashchange', render);
@@ -137,6 +140,8 @@ function vHome() {
   <div class="eyebrow">${fmtDate(ymd())} · 이번 주</div>
   <h1>${S.profile.name ? esc(S.profile.name) + '님, ' : ''}이번 주의 시간을 어떻게 살아볼까요?</h1>
   <p class="lead">시간을 관리하는 것이 아니라, 삶을 설계합니다. 발견 → 설계 → 실천 → 성찰 → 갱신.</p>
+  ${!S.profile.onboarded ? `<div class="card sage row between" style="margin-bottom:12px"><div style="flex:1;min-width:200px"><b>나의 방향 정하기 (선택)</b><div class="small muted">관심사와 가치 몇 가지만 고르면 제안이 더 나에게 맞아져요. 3분이면 충분해요.</div></div><button class="btn sm" onclick="ui.ob={step:1,d:JSON.parse(JSON.stringify(S.profile))};go('direction')">시작하기</button></div>` : ''}
+  ${cloud.available && !cloud.user ? `<div class="card flat row between" style="margin-bottom:12px"><div style="flex:1;min-width:200px"><b>기록을 계정에 저장할까요?</b><div class="small muted">지금은 이 기기에만 있어요. 로그인하면 휴대폰·PC에서 이어 쓸 수 있어요.</div></div><button class="btn ghost sm" onclick="signIn()">${googleG()} 로그인</button></div>` : ''}
   ${visionBanner()}<div class="mt16"></div>
   <div class="loop">${steps.map(([k, l, sub]) => `<div class="step ${s[k] ? 'done' : ''} ${s.now === k ? 'now' : ''}"><b>${l}</b><span>${sub}</span></div>`).join('')}</div>
   <div class="grid g2 mt16">
@@ -214,9 +219,9 @@ function vOnboarding() {
   let body = '';
   if (step === 0) body = `<div class="eyebrow">THE TIME ARCHITECT</div><h1>AI가 돌려준 시간을,<br>나다운 삶으로.</h1>
     <p class="lead">시간의 설계자는 일정을 채우는 앱이 아니에요. 내가 무엇을 원하는지 질문하고, 그 질문을 화면 밖의 경험으로 옮기고, 돌아와 성찰하도록 돕습니다.</p>
-    <div class="card stack">${[['AI는 제안하고, 선택은 내가 합니다', '모든 제안은 건너뛰거나 바꿀 수 있어요.'], ['정답으로서의 좋은 삶은 없어요', '특정한 삶의 방식을 유도하지 않아요.'], ['화면 밖의 삶을 우선해요', '알림·연속 기록 보상으로 붙잡지 않아요.'], ['내면의 기록은 나의 것', '모든 기록은 이 기기에만 저장되고 언제든 내보내거나 지울 수 있어요.']].map(([a, b], i) => `<div class="principle"><span class="n">${i + 1}</span><div><b>${a}</b><div class="small muted">${b}</div></div></div>`).join('')}</div>
+    <div class="card stack">${[['AI는 제안하고, 선택은 내가 합니다', '모든 제안은 건너뛰거나 바꿀 수 있어요.'], ['정답으로서의 좋은 삶은 없어요', '특정한 삶의 방식을 유도하지 않아요.'], ['화면 밖의 삶을 우선해요', '알림·연속 기록 보상으로 붙잡지 않아요.'], ['내면의 기록은 나의 것', '로그인하면 내 계정에만, 아니면 이 기기에만 저장돼요. 언제든 내보내거나 지울 수 있어요.']].map(([a, b], i) => `<div class="principle"><span class="n">${i + 1}</span><div><b>${a}</b><div class="small muted">${b}</div></div></div>`).join('')}</div>
     <label class="f" for="obName">어떻게 불러 드릴까요? (선택)</label><input type="text" id="obName" value="${esc(d.name)}" placeholder="이름 또는 별명">
-    <div class="row between mt24"><button class="link" onclick="loadDemo()">예시 데이터로 둘러보기</button><button class="btn" onclick="obMove(1)">시작하기</button></div>`;
+    <div class="row between mt24"><button class="link" onclick="S._started=true;ui.ob=null;save();go('home');render()">나중에 할게요</button><button class="btn" onclick="obMove(1)">시작하기</button></div>`;
   if (step === 1) body = `<h2>일주일에 자유시간이 얼마나 있나요?</h2><p class="muted">정확하지 않아도 돼요. 일, 생활 유지, 돌봄을 빼고 남는 시간이에요.</p>
     <div class="card"><div class="quote" id="hrsOut">${d.weeklyHours}시간</div><input type="range" id="obHrs" min="1" max="60" value="${d.weeklyHours}" oninput="$('hrsOut').textContent=this.value+'시간'"></div>
     <label class="f">에너지가 가장 좋은 때는?</label><div class="chips">${D.parts.map((x) => radioChip('obEn', x.id, x.label, d.energy === x.id)).join('')}</div>${nav()}`;
@@ -279,6 +284,7 @@ function vTime() {
     <div class="bar mt8 ${planned > target ? 'gold' : ''}"><i style="width:${Math.min(100, planned / target * 100)}%"></i></div>
     <div class="week mt16"><span></span>${D.days.map((d, i) => `<span class="h ${i === tIdx ? 'today' : ''}">${d}</span>`).join('')}
     ${D.parts.map((p) => `<span class="p">${p.label}</span>${D.days.map((_, di) => cell(di, p.id)).join('')}`).join('')}</div>
+    <div class="weekm mt16" style="--parts:${D.parts.length}"><span></span>${D.parts.map((p) => `<span class="h">${p.label}</span>`).join('')}${D.days.map((d, di) => `<span class="d ${di === tIdx ? 'today' : ''}">${d}<small>${parseYmd(addDays(wk, di)).getDate()}</small></span>${D.parts.map((p) => cell(di, p.id)).join('')}`).join('')}</div>
     ${w.plans.length && !hasRest ? '<p class="notice mt16">아직 쉼·여백이 없어요. 목적 없는 시간도 설계의 일부입니다.</p>' : ''}
     ${planned > target ? '<p class="notice mt8">가용시간보다 많이 계획했어요. 하나를 덜어내도 괜찮아요.</p>' : ''}
   </div>
@@ -579,7 +585,8 @@ function toggleGather(id) { const a = S.gatherInterest, i = a.indexOf(id); i >= 
 function vSettings() {
   const a = S.settings.ai;
   return `<div class="eyebrow">설정·원칙</div><h1>나의 데이터, 나의 규칙</h1>
-  <div class="grid g2">
+  ${accountCard()}
+  <div class="grid g2 mt16">
   <div class="card"><h3 class="mt0">AI 동반자 연결 (선택)</h3><p class="small muted mt0">AI 없이도 모든 기능을 쓸 수 있어요. 연결하면 탐구 대화, 하위 질문 제안, 회고 질문이 더 개인화됩니다. 본인의 OpenAI 호환 API 키를 쓰며, 키와 대화는 이 기기에서 해당 제공자에게 직접 전송됩니다.</p>
     <label class="f" for="aiB">API 주소</label><input type="url" id="aiB" value="${esc(a.base)}">
     <div class="chips mt8"><span class="chip" onclick="$('aiB').value='https://openrouter.ai/api/v1';$('aiM').value='openrouter/auto'">OpenRouter</span><span class="chip" onclick="$('aiB').value='https://api.openai.com/v1'">OpenAI</span><span class="chip" onclick="$('aiB').value='https://generativelanguage.googleapis.com/v1beta/openai'">Gemini</span></div>
@@ -587,7 +594,7 @@ function vSettings() {
     <label class="f" for="aiK">API 키</label><input type="password" id="aiK" value="${esc(a.key)}" placeholder="sk-..." autocomplete="off">
     <div class="row mt16"><button class="btn" onclick="saveAi()">저장</button><button class="btn ghost" onclick="testAi()">연결 테스트</button>${a.key ? '<button class="link small" onclick="S.settings.ai.key=\'\';save();render()">키 지우기</button>' : ''}</div><p id="aiOut" class="small"></p>
     <p class="tiny muted">공용 기기라면 키를 저장하지 마세요. 사용량과 비용은 해당 제공자 계정에 청구됩니다.</p></div>
-  <div class="card"><h3 class="mt0">데이터</h3><p class="small muted mt0">모든 기록은 서버 없이 이 브라우저(localStorage)에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라지니 가끔 내보내 두세요.</p>
+  <div class="card"><h3 class="mt0">데이터</h3><p class="small muted mt0">${cloud.user ? '기록은 이 기기와 내 계정(서울 리전)에 함께 저장돼요.' : '로그인하지 않으면 기록은 이 브라우저에만 저장돼요. 브라우저 데이터를 지우면 함께 사라지니 로그인하거나 가끔 내보내 두세요.'}</p>
     <div class="stack"><div class="row"><button class="btn soft" onclick="exportJson()">JSON 백업</button><button class="btn soft" onclick="exportMd()">마크다운 내보내기</button></div>
     <div><label class="f mt0" for="imp">백업 불러오기</label><input type="file" id="imp" accept="application/json" onchange="importJson(this.files[0])"></div>
     <div class="row"><button class="btn ghost" onclick="loadDemo()">예시 데이터 불러오기</button><button class="btn danger" onclick="resetAll()">모든 기록 삭제</button></div></div>
@@ -604,7 +611,7 @@ function vSettings() {
   <p class="tiny muted mt24">시간의 설계자 MVP v0.1 · 2026.12 · 「의미의 결핍」 보고서와 서비스 기획안(v1.0)을 바탕으로 만든 검증용 프로토타입입니다. <a href="https://groot512.github.io/hub/time-architect/time_architect_service_plan.html" target="_blank" rel="noopener">기획안 보기</a></p>`;
 }
 function vMore() {
-  return `<h1>더보기</h1><div class="grid mt16">${[['diagnose', '나다움 진단', '아름다운 나 = 나다운 나, 10가지 셀프 진단'], ['worldview', '나의 세계관', '질문·가치·경험의 연결 지도'], ['together', '관계·나눔', '멘토·튜터가 되고, 배움을 청하고, 모임에 참여'], ['wallet', '가치 지갑', '햇살 · 소금 · 긍정에너지 · 시간'], ['methods', '탐구 방법', '질문을 탐색하는 11가지 방법'], ['vision', '비전', '사람을 사람답게: 취향 · 취미 · 교양 · 나눔'], ['settings', '설정·원칙', 'AI 연결, 데이터 내보내기, 설계 원칙']].map(([k, t, d]) => `<a class="card row" style="text-decoration:none;color:inherit" href="#/${k}">${ico(k)}<div><b>${t}</b><div class="small muted">${d}</div></div></a>`).join('')}</div>`;
+  return `<h1>전체 메뉴</h1>${cloud.available ? `<div class="mt16">${accountCard()}</div>` : ''}<div class="grid mt16">${[['direction', '나의 방향', '관심사·가치·개인 선언문'], ['diagnose', '나다움 진단', '아름다운 나 = 나다운 나, 10가지 셀프 진단'], ['worldview', '나의 세계관', '질문·가치·경험의 연결 지도'], ['together', '관계·나눔', '멘토·튜터가 되고, 배움을 청하고, 모임에 참여'], ['wallet', '가치 지갑', '햇살 · 소금 · 긍정에너지 · 시간'], ['methods', '탐구 방법', '질문을 탐색하는 11가지 방법'], ['vision', '비전', '사람을 사람답게: 취향 · 취미 · 교양 · 나눔'], ['settings', '설정·원칙', 'AI 연결, 데이터 내보내기, 설계 원칙']].map(([k, t, d]) => `<a class="card row" style="text-decoration:none;color:inherit" href="#/${k}">${ico(k)}<div><b>${t}</b><div class="small muted">${d}</div></div></a>`).join('')}</div>`;
 }
 function saveAi() { S.settings.ai = { base: val('aiB').replace(/\/$/, ''), model: val('aiM'), key: val('aiK') }; save(); toast('저장했어요'); render(); }
 async function testAi() { saveAi(); const o = $('aiOut'); o.textContent = '테스트 중…'; try { const r = await ai([{ role: 'user', content: '연결 확인입니다. "연결됐어요" 한 마디만 답해 줘.' }]); $('aiOut').textContent = '✓ ' + r.slice(0, 80); } catch (e) { $('aiOut').textContent = '✕ ' + e.message; } }
@@ -638,10 +645,11 @@ function exportMd() {
   download(`time-architect-${ymd()}.md`, L.join('\n'), 'text/markdown'); toast('마크다운을 내려받았어요');
 }
 function importJson(file) { if (!file) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (!d.profile) throw 0; if (!confirm('현재 기록을 백업 파일로 바꿀까요?')) return; const key = S.settings.ai.key; S = Object.assign(fresh(), d); if (!S.settings.ai.key) S.settings.ai.key = key; save(); toast('불러왔어요'); go('home'); render(); } catch { toast('올바른 백업 파일이 아니에요'); } }; r.readAsText(file); }
-function resetAll() { if (!confirm('모든 기록을 이 기기에서 삭제할까요? 되돌릴 수 없어요.')) return; store.removeItem(KEY); S = fresh(); ui.ob = null; toast('삭제했어요'); go('direction'); render(); }
+function resetAll() { if (!confirm(cloud.user ? '이 기기와 내 계정의 모든 기록을 비울까요? 되돌릴 수 없어요.' : '모든 기록을 이 기기에서 삭제할까요? 되돌릴 수 없어요.')) return; store.removeItem(KEY); S = fresh(); ui.ob = null; toast('삭제했어요'); go('direction'); render(); }
 
 /* ---------- demo ---------- */
 function loadDemo() {
+  if (cloud.user) return toast('예시 데이터는 로그아웃 상태에서만 볼 수 있어요 (내 기록 보호)');
   if (S.profile.onboarded && !confirm('예시 데이터로 현재 기록을 덮어쓸까요?')) return;
   const key = S.settings.ai.key, wk = thisWeek(), lw = addDays(wk, -7), lw2 = addDays(wk, -14), ago = (n) => new Date(Date.now() - n * 864e5).toISOString();
   S = fresh(); S.settings.ai.key = key;
@@ -675,5 +683,6 @@ function loadDemo() {
 }
 
 /* ---------- boot ---------- */
+initCloud();
 render();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

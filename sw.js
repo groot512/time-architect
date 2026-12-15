@@ -1,5 +1,5 @@
-const CACHE = 'time-architect-v0.2.0';
-const SHELL = ['./', './index.html', './styles.css', './data.js', './app.js', './social.js', './diagnose.js', './icon.svg', './manifest.webmanifest'];
+const CACHE = 'time-architect-v0.3.0';
+const SHELL = ['./', './index.html', './styles.css', './data.js', './app.js', './social.js', './diagnose.js', './auth.js', './icon.svg', './manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', (e) => {
