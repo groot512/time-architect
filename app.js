@@ -24,10 +24,11 @@ function fresh() {
     settings: { ai: { base: 'https://openrouter.ai/api/v1', model: 'openrouter/auto', key: '' } }
   };
 }
+const store = (() => { try { localStorage.setItem('__ta', '1'); localStorage.removeItem('__ta'); return localStorage; } catch { const m = {}; return { memory: true, getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; } }; } })();
 let S;
-try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { S = fresh(); }
+try { S = JSON.parse(store.getItem(KEY)) || fresh(); } catch { S = fresh(); }
 S = Object.assign(fresh(), S);
-function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+function save() { try { store.setItem(KEY, JSON.stringify(S)); } catch { toast('저장 공간이 부족해 기록을 저장하지 못했어요'); } }
 const ui = { weekOffset: 0, ob: null, chat: {}, filter: 'all' };
 
 function week(key) { if (!S.weeks[key]) S.weeks[key] = { free: {}, plans: [] }; return S.weeks[key]; }
@@ -77,7 +78,7 @@ function go(v) { location.hash = '#/' + v; }
 function route() { const p = (location.hash || '#/home').replace(/^#\//, '').split('/'); return { v: p[0] || 'home', id: p[1] }; }
 function render() {
   const r = route();
-  if (!S.profile.onboarded && !['direction', 'settings'].includes(r.v) && !sessionStorage.getItem('ta-skip-ob')) { if (r.v !== 'direction') { location.replace('#/direction'); return; } }
+  if (!S.profile.onboarded && !['direction', 'settings'].includes(r.v)) { if (r.v !== 'direction') { location.replace('#/direction'); return; } }
   const navOn = r.v === 'more' ? 'more' : r.v;
   $('side').innerHTML = `<div class="brand"><img src="icon.svg" alt=""><div><b>시간의 설계자</b><small>THE TIME ARCHITECT</small></div></div>` +
     NAV.map(([k, l], i) => (i === 5 ? '<div class="sep"></div>' : '') + `<a href="#/${k}" class="${navOn === k ? 'on' : ''}">${ico(k)}${l}</a>`).join('') +
@@ -85,7 +86,7 @@ function render() {
   const mob = [['home', '오늘'], ['direction', '방향'], ['time', '시간'], ['explore', '탐구'], ['reflect', '성찰']];
   $('bottom').innerHTML = mob.map(([k, l]) => `<a href="#/${k}" class="${navOn === k ? 'on' : ''}">${ico(k)}${l}</a>`).join('');
   const views = { home: vHome, direction: vDirection, time: vTime, explore: vExplore, reflect: vReflect, worldview: vWorldview, together: vTogether, settings: vSettings, more: vMore };
-  $('view').innerHTML = (views[r.v] || vHome)(r.id);
+  $('view').innerHTML = (store.memory ? '<p class="notice" style="margin:0 0 16px">이 브라우저 환경에서는 저장소가 차단되어 있어 새로고침하면 기록이 사라져요. 일반 브라우저 창에서 열어 주세요.</p>' : '') + (views[r.v] || vHome)(r.id);
   window.scrollTo(0, 0);
   if (r.v === 'reflect' && r.id) { const c = $('chatbox'); if (c) c.scrollTop = c.scrollHeight; }
 }
@@ -522,7 +523,7 @@ function worldMap() {
   const W = 760, H = 560, cx = W / 2, cy = H / 2;
   const vals = [...new Set([...S.profile.values, ...S.experiences.flatMap((e) => e.values || [])])].slice(0, 10);
   const inqs = S.inquiries.slice(0, 8);
-  const ints = S.profile.interests.slice(0, 8);
+  const ints = S.profile.interests.filter((s) => !vals.includes(s)).slice(0, 8);
   const exps = [...S.experiences].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14);
   if (!vals.length && !inqs.length && !exps.length) return '<div class="empty">가치를 고르고, 질문을 만들고, 경험을 기록하면 지도가 그려져요.</div>';
   const ring = (arr, r, off = 0) => arr.map((x, i) => ({ x, px: cx + r * Math.cos(off + i / arr.length * 2 * Math.PI - Math.PI / 2), py: cy + r * Math.sin(off + i / arr.length * 2 * Math.PI - Math.PI / 2) }));
@@ -619,7 +620,7 @@ function exportMd() {
   download(`time-architect-${ymd()}.md`, L.join('\n'), 'text/markdown'); toast('마크다운을 내려받았어요');
 }
 function importJson(file) { if (!file) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (!d.profile) throw 0; if (!confirm('현재 기록을 백업 파일로 바꿀까요?')) return; const key = S.settings.ai.key; S = Object.assign(fresh(), d); if (!S.settings.ai.key) S.settings.ai.key = key; save(); toast('불러왔어요'); go('home'); render(); } catch { toast('올바른 백업 파일이 아니에요'); } }; r.readAsText(file); }
-function resetAll() { if (!confirm('모든 기록을 이 기기에서 삭제할까요? 되돌릴 수 없어요.')) return; localStorage.removeItem(KEY); S = fresh(); ui.ob = null; sessionStorage.removeItem('ta-skip-ob'); toast('삭제했어요'); go('direction'); render(); }
+function resetAll() { if (!confirm('모든 기록을 이 기기에서 삭제할까요? 되돌릴 수 없어요.')) return; store.removeItem(KEY); S = fresh(); ui.ob = null; toast('삭제했어요'); go('direction'); render(); }
 
 /* ---------- demo ---------- */
 function loadDemo() {

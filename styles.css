@@ -49,7 +49,7 @@ h3{font-size:16px;margin:0 0 8px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .between{justify-content:space-between}
 .mt0{margin-top:0}.mt8{margin-top:8px}.mt16{margin-top:16px}.mt24{margin-top:24px}
-section+section{margin-top:28px}
+section{margin-top:28px}
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--green);background:var(--green);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;min-height:42px}
 .btn:hover{background:var(--deep)}
