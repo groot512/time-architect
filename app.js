@@ -647,7 +647,7 @@ function exportMd() {
   download(`time-architect-${ymd()}.md`, L.join('\n'), 'text/markdown'); toast('마크다운을 내려받았어요');
 }
 function importJson(file) { if (!file) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (!d.profile) throw 0; if (!confirm('현재 기록을 백업 파일로 바꿀까요?')) return; const key = S.settings.ai.key; S = Object.assign(fresh(), d); if (!S.settings.ai.key) S.settings.ai.key = key; save(); toast('불러왔어요'); go('home'); render(); } catch { toast('올바른 백업 파일이 아니에요'); } }; r.readAsText(file); }
-function resetAll() { if (!confirm(cloud.user ? '이 기기와 내 계정의 모든 기록을 비울까요? 되돌릴 수 없어요.' : '모든 기록을 이 기기에서 삭제할까요? 되돌릴 수 없어요.')) return; store.removeItem(KEY); S = fresh(); ui.ob = null; toast('삭제했어요'); go('direction'); render(); }
+function resetAll() { if (!confirm(cloud.user ? '이 기기와 내 계정의 모든 기록을 비울까요? 되돌릴 수 없어요.' : '모든 기록을 이 기기에서 삭제할까요? 되돌릴 수 없어요.')) return; try { localStorage.removeItem(SELF_KEY); } catch (_) { toast('브라우저 기록을 지우지 못했어요.'); return; } store.removeItem(KEY); S = fresh(); ui.ob = null; toast('삭제했어요'); go('direction'); render(); }
 
 /* ---------- demo ---------- */
 function loadDemo() { closeModal(); go('demo'); }

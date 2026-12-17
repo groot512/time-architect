@@ -48,9 +48,9 @@ const TOOLS = [
       '나는 나에게 중요한 활동들을 해낼 능력이 있다', '나는 좋은 사람이며 좋은 삶을 살고 있다', '나는 나의 미래에 대해 낙관적이다', '사람들은 나를 존중한다'] }
 ];
 const EXTERNAL = [
-  { n: 'VIA 성격 강점 검사', d: '24가지 성격 강점 중 나의 대표 강점을 찾는 공식 무료 검사', url: 'https://www.viacharacter.org/' },
-  { n: 'PERMA-Profiler (공식)', d: 'Butler & Kern (2016)의 23문항 웰빙 측정, 비상업 무료', url: 'https://www.peggykern.org/questionnaires.html' },
-  { n: '삶의 의미 질문지 MLQ', d: 'Steger의 의미 존재·의미 탐색 10문항, 비상업 무료', url: 'https://www.michaelfsteger.com/mlq' }
+  { n: 'VIA 성격 강점 검사', d: '성격 강점을 살펴보는 공식 검사', url: 'https://www.viacharacter.org/', guide: 'https://www.viacharacter.org/faq/permissions-and-guidelines-for-use-and-interpretation' },
+  { n: 'PERMA-Profiler (공식)', d: 'Butler & Kern (2016)의 다차원 웰빙 척도', url: 'https://www.peggykern.org/questionnaires.html', guide: 'https://peggykern.org/uploads/5/6/6/7/56678211/the_perma-profiler_101416.pdf#page=2' },
+  { n: '삶의 의미 질문지 MLQ', d: '삶의 의미를 느끼는 정도와 탐색하는 정도를 따로 보는 척도', url: 'https://www.michaelfsteger.com/mlq', guide: 'https://www.kci.go.kr/kciportal/landing/article.kci?arti_id=ART001016011' }
 ];
 const tool = (k) => TOOLS.find((t) => t.k === k);
 const latest = (k) => [...(S.diag || [])].filter((r) => r.tool === k).sort((a, b) => b.at.localeCompare(a.at))[0];
@@ -71,14 +71,18 @@ const level = (p) => p >= 0.75 ? '높은 편' : p > 0.55 ? '보통보다 높은 
 
 /* ---------- 홈 ---------- */
 function vDiagnose(k) {
+  if (k === 'lenses') return vSelfLenses();
+  if (k && k.startsWith('lenses-')) return vSelfLenses(k.slice(7));
   if (k) return vTool(k);
   const groups = ['나다움', '성향', '삶의 질'];
   return `<div class="eyebrow">나다움 진단 · Self Check</div><h1>아름다운 나 = 나다운 나</h1>
   <p class="lead">정답도 등급도 없어요. 지금의 나를 비춰 보는 거울이에요. 한 달에 한 번쯤 다시 해 보면 달라진 나를 볼 수 있어요.</p>
+  ${selfIntroHtml()}
   ${reportHtml()}
   ${groups.map((g) => `<section><h2>${g}</h2><div class="grid g3">${TOOLS.filter((t) => t.g === g).map((t) => { const l = latest(t.k); return `<a class="card" style="text-decoration:none;color:inherit;display:flex;flex-direction:column" href="#/diagnose/${t.k}"><div class="row between"><span class="tag ${l ? '' : 'line'}">${l ? l.at.slice(0, 10) + ' 완료' : '아직 안 함'}</span><span class="tiny muted">${t.time}</span></div><h3 class="mt8">${t.n}</h3><p class="small muted mt0" style="flex:1">${t.d}</p>${t.commercial ? '<span class="tiny muted">비상업 시범용 척도</span>' : ''}</a>`; }).join('')}</div></section>`).join('')}
-  <section><h2>더 깊이 알아보기 (외부 공식 검사)</h2><div class="grid g3">${EXTERNAL.map((x) => `<a class="card flat" style="text-decoration:none;color:inherit" href="${x.url}" target="_blank" rel="noopener"><b>${x.n} ↗</b><p class="small muted mt0">${x.d}</p></a>`).join('')}</div></section>
-  <div class="notice mt24">이 진단들은 자기이해를 돕는 도구이며 의학적·심리학적 진단이 아니에요. 결과는 이 기기에만 저장돼요. 마음이 많이 힘들다면 <button class="link" onclick="openModal(helpHtml(false))">전문 상담</button>을 먼저 권해요.<br>
+  <section><h2>연구와 공식 검사</h2><p class="small muted">위 생활 성찰 질문과는 별개의 도구예요. 아래 원본 문항과 공식 점수는 이 앱에 넣지 않았어요.</p>
+  <div class="grid g3">${EXTERNAL.map((x, i) => `<div class="card flat"><b><a href="${x.url}" target="_blank" rel="noopener noreferrer">${x.n} ↗</a></b><p class="small muted mt8">${x.d}</p><a class="small" href="${x.guide}" target="_blank" rel="noopener noreferrer">${i === 2 ? '한국 대학생 대상 타당화 연구' : '원저작자 사용 안내'} ↗</a></div>`).join('')}</div></section>
+  <div class="notice mt24">앱의 성찰 도구는 의학적·심리학적 진단이 아니에요. 마음이 많이 힘들다면 <button class="link" onclick="openModal(helpHtml(false))">전문 상담</button>을 먼저 권해요.<br>
   라이선스: SWLS·Flourishing Scale은 저자가 비상업적 사용을 허용한 척도로, 유료화 전 라이선스 확인 또는 자체 문항 교체가 필요해요. 번역은 공식 한국어판이 아닌 비공식 번역이에요.</div>`;
 }
 function reportHtml() {
