@@ -1,10 +1,17 @@
-# 시간의 설계자 · The Time Architect (MVP v0.1)
+# 나답게, 아름답게 (MVP v0.4)
 
 AI가 돌려준 시간을 **탐구 · 목적 · 관계 · 경험**으로 연결하는 개인 삶의 운영체제.
 「의미의 결핍」 보고서와 「시간의 설계자」 서비스 기획안(v1.0, 2026.12.14)의 MVP 범위를 구현한 검증용 프로토타입입니다.
 
 - Live: https://groot512.github.io/time-architect/
 - 근거 문서: [의미의 결핍 보고서](https://groot512.github.io/hub/time-architect/meaning_deficit_report.html) · [서비스 기획안](https://groot512.github.io/hub/time-architect/time_architect_service_plan.html)
+
+## v0.4: 나답게, 아름답게
+- 첫 진입은 로그인이나 진단 대신 취향·취미·교양·나눔 중 화면 밖 활동 하나 고르기입니다.
+- 활동은 나의 시간(시간의 설계자)에 연결되고, 두 줄 회고는 기존 경험 목록에 기록됩니다.
+- 공개 입구는 [start.html](https://groot512.github.io/time-architect/start.html)입니다. 활동 초대에는 정해진 활동 ID만 있으며 개인 기록이나 이름은 포함되지 않습니다.
+- 예시는 기록을 덮어쓰지 않는 읽기 전용입니다. 기존 브라우저 저장 키 및 Firestore 설정은 그대로입니다.
+- 신규 탐구 공유는 질문만 기본 선택하고 추가 내용은 직접 선택합니다. 공유 링크는 누구나 전달하거나 열 수 있습니다.
 
 ## 핵심 순환
 발견(나의 질문) → 설계(나의 시간) → 실천(탐구·경험) → 성찰(기록·의미) → 갱신(삶의 방향)

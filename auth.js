@@ -134,15 +134,14 @@ const googleG = () => '<svg width="18" height="18" viewBox="0 0 48 48" style="ba
 
 /* 처음 온 사람을 위한 시작 화면 (질문을 강요하지 않음) */
 function vWelcome() {
-  if (!cloud.ready && cloud.available) return '<div class="empty" style="padding:30vh 0">불러오는 중…</div>';
   return `<div class="welcome">
-  <div class="eyebrow">THE TIME ARCHITECT</div><h1>AI가 돌려준 시간을,<br>나다운 삶으로.</h1>
-  <p class="lead">질문하고, 화면 밖에서 경험하고, 돌아와 성찰해요. 취향 · 취미 · 교양 · 나눔으로 나다움을 길러 가는 곳.</p>
+  <div class="eyebrow">취향 · 취미 · 교양 · 나눔</div><h1>나답게, 아름답게</h1>
+  <p class="lead">좋아하는 것을 발견하고, 직접 해보고, 배운 것을 이웃과 나눠요.</p>
   <div class="stack">
-    ${cloud.available ? `<button class="btn big" onclick="signIn()">${googleG()} Google로 시작하기</button><p class="tiny muted mt0" style="text-align:center">로그인하면 휴대폰·PC 어디서든 기록이 이어져요</p>` : ''}
-    <button class="btn ghost big" onclick="S._started=true;save();render()">로그인 없이 시작하기</button>
-    <button class="link" style="margin:4px auto;display:block" onclick="loadDemo()">예시 데이터로 먼저 둘러보기</button>
+    <a class="btn big" href="#/small">이번 주에 해볼 작은 일 고르기</a>
+    <a class="link" href="#/demo">기록을 바꾸지 않고 예시 보기</a>
+    <button class="link" onclick="S._started=true;save();render()">전체 기능 둘러보기</button>
+    ${cloud.available ? '<button class="link" onclick="signIn()">이미 기록이 있다면 로그인</button>' : ''}
   </div>
-  <div class="grid g2 mt24">${[['발견', '나에게 중요한 질문 찾기'], ['설계', '자유시간을 내가 고르기'], ['실천', '화면 밖의 경험'], ['성찰', '혼자 또는 함께 돌아보기']].map(([a, b]) => `<div class="card flat"><b>${a}</b><div class="small muted">${b}</div></div>`).join('')}</div>
-  <p class="tiny muted mt24" style="text-align:center">AI는 제안하고, 선택은 당신이 해요. 알림이나 연속 기록 압박이 없어요.</p></div>`;
+  <p class="tiny muted mt24" style="text-align:center">로그인 없이 시작할 수 있어요. AI는 질문을 제안할 수 있지만, 경험하고 고르는 건 나예요.</p></div>`;
 }

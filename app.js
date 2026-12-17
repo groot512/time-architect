@@ -72,7 +72,7 @@ const ICONS = {
 };
 const ico = (k) => `<svg class="ico" viewBox="0 0 24 24">${ICONS[k]}</svg>`;
 const NAV = [
-  ['home', '오늘'], ['direction', '나의 방향'], ['diagnose', '나다움 진단'], ['time', '나의 시간'], ['explore', '탐구 노트'], ['reflect', '경험·성찰'],
+  ['home', '오늘'], ['direction', '나의 방향'], ['diagnose', '나다움 진단'], ['time', '시간의 설계자'], ['explore', '탐구 노트'], ['reflect', '경험·성찰'],
   ['worldview', '나의 세계관'], ['together', '관계·나눔'], ['wallet', '가치 지갑'], ['vision', '비전'], ['settings', '설정·원칙']
 ];
 ICONS.diagnose = '<path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/><path d="M17 3l4 0 0 4"/>';
@@ -86,16 +86,16 @@ function route() { const p = (location.hash || '#/home').replace(/^#\//, '').spl
 function render() {
   const r = route();
   const welcome = r.v === 'home' && !hasLocalData() && !S._started;
-  const navOn = r.v === 'more' ? 'more' : r.v;
-  $('side').innerHTML = `<div class="brand"><img src="icon.svg" alt=""><div><b>시간의 설계자</b><small>THE TIME ARCHITECT</small></div></div>` +
+  const navOn = ['small', 'demo'].includes(r.v) ? 'home' : r.v;
+  $('side').innerHTML = `<div class="brand"><img src="icon.svg" alt=""><div><b>나답게, 아름답게</b><small>발견하고, 해보고, 나누는 삶</small></div></div>` +
     NAV.map(([k, l], i) => (i === 6 ? '<div class="sep"></div>' : '') + `<a href="#/${k}" class="${navOn === k ? 'on' : ''}">${ico(k)}${l}</a>`).join('') +
     `<div class="foot"><div style="margin-bottom:10px">${accountChip(false)}</div>AI는 제안하고, 선택은 당신이 합니다.<br>${cloud.user ? '기록은 내 계정에 저장됩니다.' : '로그인 전 기록은 이 기기에만 저장됩니다.'}</div>`;
   const mob = [['home', '오늘'], ['time', '시간'], ['explore', '탐구'], ['reflect', '성찰'], ['more', '전체']];
-  const moreOn = !['home', 'time', 'explore', 'reflect'].includes(r.v);
+  const moreOn = !['home', 'time', 'explore', 'reflect'].includes(navOn);
   $('bottom').innerHTML = mob.map(([k, l]) => `<a href="#/${k}" class="${(k === 'more' ? moreOn : navOn === k) ? 'on' : ''}">${ico(k)}${l}</a>`).join('');
   const tr = $('topRight'); if (tr) tr.innerHTML = accountChip(true);
   const views = { home: vHome, direction: vDirection, time: vTime, explore: vExplore, reflect: vReflect, worldview: vWorldview, together: vTogether, settings: vSettings, more: vMore,
-    diagnose: vDiagnose, wallet: vWallet, vision: vVision, methods: vMethods, circle: vCircle, cards: vCards, s: vShared };
+    small: vSmall, demo: vDemo, diagnose: vDiagnose, wallet: vWallet, vision: vVision, methods: vMethods, circle: vCircle, cards: vCards, s: vShared };
   if (r.v !== 'diagnose') ui.diagResult = null;
   if (r.v !== 'circle' && typeof stopCircle === 'function') stopCircle();
   $('view').innerHTML = (store.memory ? '<p class="notice" style="margin:0 0 16px">이 브라우저 환경에서는 저장소가 차단되어 있어 새로고침하면 기록이 사라져요. 일반 브라우저 창에서 열어 주세요.</p>' : '') + (welcome ? vWelcome() : (views[r.v] || vHome)(r.id));
@@ -138,11 +138,11 @@ function vHome() {
   const recent = [...S.experiences].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
   return `
   <div class="eyebrow">${fmtDate(ymd())} · 이번 주</div>
-  <h1>${S.profile.name ? esc(S.profile.name) + '님, ' : ''}이번 주의 시간을 어떻게 살아볼까요?</h1>
-  <p class="lead">시간을 관리하는 것이 아니라, 삶을 설계합니다. 발견 → 설계 → 실천 → 성찰 → 갱신.</p>
-  ${!S.profile.onboarded ? `<div class="card sage row between" style="margin-bottom:12px"><div style="flex:1;min-width:200px"><b>나의 방향 정하기 (선택)</b><div class="small muted">관심사와 가치 몇 가지만 고르면 제안이 더 나에게 맞아져요. 3분이면 충분해요.</div></div><button class="btn sm" onclick="ui.ob={step:1,d:JSON.parse(JSON.stringify(S.profile))};go('direction')">시작하기</button></div>` : ''}
-  ${cloud.available && !cloud.user ? `<div class="card flat row between" style="margin-bottom:12px"><div style="flex:1;min-width:200px"><b>기록을 계정에 저장할까요?</b><div class="small muted">지금은 이 기기에만 있어요. 로그인하면 휴대폰·PC에서 이어 쓸 수 있어요.</div></div><button class="btn ghost sm" onclick="signIn()">${googleG()} 로그인</button></div>` : ''}
+  <h1>${S.profile.name ? esc(S.profile.name) + '님, ' : ''}이번 주, 무엇이 마음에 남나요?</h1>
+  <p class="lead">좋아하는 것을 발견하고, 직접 해보고, 배운 것을 이웃과 나눠요.</p>
+  ${smallHomeCard()}
   ${visionBanner()}<div class="mt16"></div>
+  ${!S.profile.onboarded ? `<div class="card sage row between" style="margin-bottom:12px"><div style="flex:1;min-width:200px"><b>나의 방향 정하기 (선택)</b><div class="small muted">관심사와 가치 몇 가지만 고르면 제안이 더 나에게 맞아져요. 3분이면 충분해요.</div></div><button class="btn sm" onclick="ui.ob={step:1,d:JSON.parse(JSON.stringify(S.profile))};go('direction')">시작하기</button></div>` : ''}
   <div class="loop">${steps.map(([k, l, sub]) => `<div class="step ${s[k] ? 'done' : ''} ${s.now === k ? 'now' : ''}"><b>${l}</b><span>${sub}</span></div>`).join('')}</div>
   <div class="grid g2 mt16">
     <div class="card deep"><div class="eyebrow" style="color:#d8b98a">다음 한 걸음</div><h2 style="color:#fff">${next[0]}</h2><p class="muted mt0">${next[1]}</p><button class="btn gold" onclick="go('${next[2]}')">${next[3]}</button></div>
@@ -276,7 +276,7 @@ function vTime() {
     return `<button class="slot ${free ? 'free' : ''}" onclick="slotClick(${di},'${part}')" aria-label="${D.days[di]}요일 ${D.parts.find((x) => x.id === part).label}${free ? ' 자유시간' : ''}">${free && !items.length ? '<span class="lbl">자유</span>' : ''}${items.map((p) => `<span class="it ${p.done ? 'done' : ''} ${p.c === 'rest' ? 'rest' : ''}">${p.done ? '✓ ' : ''}${esc(p.t)}</span>`).join('')}</button>`;
   };
   return `
-  <div class="eyebrow">나의 시간 · Design</div><h1>이번 주 자유시간 지도</h1>
+  <div class="eyebrow">주간 자유시간 지도</div><h1>시간의 설계자</h1>
   <p class="lead">빈 칸을 눌러 자유시간을 표시하고, 다시 눌러 활동을 고르세요. 모든 칸을 채울 필요는 없어요.</p>
   <div class="card">
     <div class="row between"><div class="row"><button class="btn ghost sm" onclick="ui.weekOffset--;render()">‹</button><b>${fmtDate(wk)} ~ ${fmtDate(addDays(wk, 6))}</b><button class="btn ghost sm" onclick="ui.weekOffset++;render()">›</button>${ui.weekOffset ? '<button class="link small" onclick="ui.weekOffset=0;render()">이번 주</button>' : ''}</div>
@@ -324,7 +324,9 @@ function placePlan(wk, id, di, part) { const p = week(wk).plans.find((x) => x.id
 function clearSlot(wk, di, part) { const w = week(wk); delete w.free[`${di}-${part}`]; w.plans.filter((p) => p.day === di && p.part === part).forEach((p) => { p.day = null; p.part = null; }); save(); closeModal(); render(); }
 function removePlan(wk, id) { const w = week(wk); w.plans = w.plans.filter((p) => p.id !== id); save(); closeModal(); render(); }
 function togglePlan(wk, id) {
-  const p = week(wk).plans.find((x) => x.id === id); p.done = !p.done; save(); closeModal(); render();
+  const p = week(wk).plans.find((x) => x.id === id); if (!p) return;
+  if (smallItem(p.smallId)) return smallReflect(p.smallId, wk, id);
+  p.done = !p.done; save(); closeModal(); render();
   if (p.done && !p.expId) {
     openModal(`<h2>좋아요, 해냈어요</h2><p class="muted">기억이 생생할 때 짧게 기록해 둘까요? 나중에 해도 괜찮아요.</p><div class="row mt16" style="justify-content:flex-end"><button class="btn ghost" onclick="closeModal()">나중에</button><button class="btn" onclick="openExpForm({planWk:'${wk}',planId:'${id}'})">경험 기록하기</button></div>`);
   }
@@ -484,9 +486,9 @@ function vReflection(id) {
   const nextQ = !finished ? (ui.chat[id] || flow[stepIdx].q) : null;
   return `<button class="link small" onclick="go('reflect')">‹ 경험 목록</button>
   <div class="eyebrow mt16">대화형 회고</div><h1>${esc(e.title)}</h1>
-  <div class="row"><span class="tag">${catLabel(e.cat)}</span><span class="small muted">${fmtDate(e.date)} · 즐거움 ${e.joy}/5 · ${{ up: '에너지 채워짐', flat: '에너지 그대로', down: '에너지 소모' }[e.energy] || ''}</span><button class="link small" style="color:var(--danger)" onclick="delExp('${id}')">삭제</button></div>
+  <div class="row"><span class="tag">${catLabel(e.cat)}</span><span class="small muted">${fmtDate(e.date)} · 즐거움 ${Number.isFinite(e.joy) ? e.joy + '/5' : '미기록'} · ${{ up: '에너지 채워짐', flat: '에너지 그대로', down: '에너지 소모' }[e.energy] || ''}</span><button class="link small" style="color:var(--danger)" onclick="delExp('${id}')">삭제</button></div>
   ${(e.pillars || []).length || e.who ? `<div class="row mt8">${(e.pillars || []).map((p) => `<span class="tag gold">${esc(p)}</span>`).join('')}${e.who ? `<span class="small muted">함께: ${esc(e.who)}</span>` : ''}</div>` : ''}
-  ${e.note ? `<p class="muted">${esc(e.note)}</p>` : ''}
+  ${e.note ? `<p class="muted" style="white-space:pre-wrap">${esc(e.note)}</p>` : ''}
   <div class="card mt16"><div class="chat" id="chatbox">
     ${r.map((x) => `<div class="msg q">${esc(x.q)}${x.ai ? '<span class="src">AI 동반자의 질문</span>' : ''}</div><div class="msg a">${esc(x.a)}</div>`).join('')}
     ${!finished ? `<div class="msg q">${esc(nextQ)}${ui.chat[id] ? '<span class="src">AI 동반자의 질문</span>' : ''}</div>` : ''}
@@ -616,7 +618,7 @@ function vMore() {
 function saveAi() { S.settings.ai = { base: val('aiB').replace(/\/$/, ''), model: val('aiM'), key: val('aiK') }; save(); toast('저장했어요'); render(); }
 async function testAi() { saveAi(); const o = $('aiOut'); o.textContent = '테스트 중…'; try { const r = await ai([{ role: 'user', content: '연결 확인입니다. "연결됐어요" 한 마디만 답해 줘.' }]); $('aiOut').textContent = '✓ ' + r.slice(0, 80); } catch (e) { $('aiOut').textContent = '✕ ' + e.message; } }
 
-const SYSTEM = `너는 '시간의 설계자' 서비스의 탐구·성찰 동반자다. 원칙:
+const SYSTEM = `너는 '나답게, 아름답게'의 AI 탐구·성찰 도구다. 직접 경험하거나 감정을 느낀 척하지 않는다. 원칙:
 1) 제안하되 결정하지 않는다. 삶의 목적, 가치관, 선택을 대신 정하지 않는다.
 2) 정답으로서의 좋은 삶은 없다. 다양한 관점을 제시하고 특정 이념이나 삶의 방식을 유도하지 않는다.
 3) 화면 밖의 경험, 관계, 쉼과 여백을 존중한다. 생산성이나 성취를 강요하지 않는다.
@@ -641,46 +643,14 @@ function exportMd() {
   L.push('## 탐구 질문');
   S.inquiries.forEach((q) => { L.push(`### ${q.question} (${{ open: '탐구 중', rest: '쉬는 중', closed: '마무리' }[q.status]})`); if (q.why) L.push(q.why); q.subqs.forEach((s) => L.push(`- [${s.done ? 'x' : ' '}] ${s.t}`)); Object.entries(q.lenses).filter(([, v]) => v).forEach(([k, v]) => L.push(`- **${k}**: ${v}`)); q.sources.forEach((s) => L.push(`- 출처: [${s.title || s.url}](${s.url})${s.lens ? ` · ${s.lens}` : ''}`)); q.notes.forEach((n) => L.push(`> ${n.t.replace(/\n/g, '\n> ')}`)); if (q.insight) L.push(`**바뀐 생각:** ${q.insight}`); L.push(''); });
   L.push('## 경험과 회고');
-  [...S.experiences].sort((a, b) => a.date.localeCompare(b.date)).forEach((e) => { L.push(`### ${e.date} · ${e.title}`, `${catLabel(e.cat)} · 즐거움 ${e.joy}/5 · 가치: ${(e.values || []).join(', ') || '-'}`); if (e.note) L.push(e.note); (e.reflection || []).forEach((r) => L.push(`- **${r.q}** ${r.a}`)); L.push(''); });
+  [...S.experiences].sort((a, b) => a.date.localeCompare(b.date)).forEach((e) => { L.push(`### ${e.date} · ${e.title}`, `${catLabel(e.cat)} · 즐거움 ${Number.isFinite(e.joy) ? e.joy + '/5' : '미기록'} · 가치: ${(e.values || []).join(', ') || '-'}`); if (e.note) L.push(e.note); (e.reflection || []).forEach((r) => L.push(`- **${r.q}** ${r.a}`)); L.push(''); });
   download(`time-architect-${ymd()}.md`, L.join('\n'), 'text/markdown'); toast('마크다운을 내려받았어요');
 }
 function importJson(file) { if (!file) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (!d.profile) throw 0; if (!confirm('현재 기록을 백업 파일로 바꿀까요?')) return; const key = S.settings.ai.key; S = Object.assign(fresh(), d); if (!S.settings.ai.key) S.settings.ai.key = key; save(); toast('불러왔어요'); go('home'); render(); } catch { toast('올바른 백업 파일이 아니에요'); } }; r.readAsText(file); }
 function resetAll() { if (!confirm(cloud.user ? '이 기기와 내 계정의 모든 기록을 비울까요? 되돌릴 수 없어요.' : '모든 기록을 이 기기에서 삭제할까요? 되돌릴 수 없어요.')) return; store.removeItem(KEY); S = fresh(); ui.ob = null; toast('삭제했어요'); go('direction'); render(); }
 
 /* ---------- demo ---------- */
-function loadDemo() {
-  if (cloud.user) return toast('예시 데이터는 로그아웃 상태에서만 볼 수 있어요 (내 기록 보호)');
-  if (S.profile.onboarded && !confirm('예시 데이터로 현재 기록을 덮어쓸까요?')) return;
-  const key = S.settings.ai.key, wk = thisWeek(), lw = addDays(wk, -7), lw2 = addDays(wk, -14), ago = (n) => new Date(Date.now() - n * 864e5).toISOString();
-  S = fresh(); S.settings.ai.key = key;
-  S.profile = { name: '', weeklyHours: 6, energy: 'am', interests: ['자연', '사람', '배움', '지역', '역사'], values: ['평온', '관계', '배움', '자연'], answers: { [D.discoveryPrompts[0]]: '요즘 쉬는 시간에 영상만 보다가 하루가 끝나는 게 허전하다.', [D.discoveryPrompts[4]]: '동네의 숲과 사람들 이야기를 기록하고 싶다. 천천히 걷고, 배우고, 나누고 싶다.', '다음 한 달 동안 해 보고 싶은 작은 경험 하나는?': '주말 아침 숲길 산책 모임에 한 번 나가 보기' }, onboarded: true };
-  const m1 = '나는 평온과 관계를 소중히 여긴다.\n자연과 배움에 대한 호기심을 실제 경험으로 옮기고 싶다.\n쉼과 여백도 삶의 일부로 존중한다.';
-  const m2 = '나는 평온과 관계를 소중히 여긴다.\n동네의 숲과 사람들의 이야기를 천천히 알아가며 기록하는 사람이 되고 싶다.\n혼자 걷는 시간과 함께 걷는 시간 모두 나를 채운다는 것을 알았다.\n쉼과 여백도 삶의 일부로 존중한다.';
-  S.manifesto = { text: m2, versions: [{ text: m1, at: ago(16) }, { text: m2, at: ago(2) }] };
-  const q1 = { id: uid(), question: '나는 왜 요즘 무료한가?', why: '쉬는 시간이 늘었는데 오히려 허전하다.', interests: ['사람', '배움'], status: 'closed', insight: '시간이 없어서가 아니라, 내가 고른 시간이 없어서였다. 혼자 소비하는 시간보다 누군가와 걷는 시간이 오래 남는다.', subqs: [{ t: '최근에 시간 가는 줄 몰랐던 순간은?', done: true }, { t: '무료할 때 나는 주로 무엇을 하나?', done: true }], lenses: { 생활: '퇴근 후 휴대폰을 보는 시간이 하루 2시간이 넘는다.', 철학: '무료함은 시간이 남는 것이 아니라 의미가 비어 있는 상태일 수 있다.' }, sources: [], notes: [{ t: '무료함은 신호일 수도 있겠다. 다른 걸 원한다는.', at: ago(18) }], chat: [], createdAt: ago(20) };
-  const q2 = { id: uid(), question: '우리 동네 숲에는 어떤 생명이 살고 있을까?', why: '매일 지나치는 숲인데 나무 이름 하나 모른다.', interests: ['자연', '배움', '지역'], status: 'open', subqs: [{ t: '이번 주에 알아볼 수 있는 나무 3가지는?', done: true }, { t: '겨울에 볼 수 있는 새는 무엇일까?', done: false }, { t: '이 숲은 언제부터 있었을까?', done: false }], lenses: { 과학: '참나무류는 도토리 모양으로 구분할 수 있다고 한다.', 역사: '', 생활: '토요일 아침 산책 때 나무껍질 사진 찍기' }, sources: [{ title: '국립수목원 국가생물종지식정보시스템', url: 'https://www.nature.go.kr', lens: '과학' }], notes: [{ t: '처음으로 숲이 배경이 아니라 장소처럼 느껴졌다.', at: ago(5) }], chat: [], createdAt: ago(12) };
-  S.inquiries = [q2, q1];
-  const ex = (d, t, c, extra) => ({ id: uid(), title: t, date: d, cat: c, selfChosen: 'yes', offline: true, joy: 4, energy: 'up', with: 'solo', inquiryId: '', note: '', values: [], reflection: [], createdAt: new Date().toISOString(), ...extra });
-  S.experiences = [
-    ex(addDays(lw2, 2), '휴대폰 없이 동네 한 바퀴 걷기', 'experience', { joy: 3, values: ['평온'], inquiryId: q1.id, reflection: [{ k: 'fact', q: D.reflectionFlow[0].q, a: '저녁에 40분 걸었다.' }, { k: 'moment', q: D.reflectionFlow[1].q, a: '놀이터에서 아이들 웃음소리를 들었을 때.' }] }),
-    ex(addDays(lw2, 5), '오랜 친구에게 먼저 전화하기', 'relation', { joy: 5, with: 'with', values: ['관계'], inquiryId: q1.id, reflection: [{ k: 'fact', q: D.reflectionFlow[0].q, a: '대학 친구와 한 시간 통화.' }, { k: 'feel', q: D.reflectionFlow[2].q, a: '생각보다 마음이 많이 채워졌다.' }] }),
-    ex(addDays(lw, 1), '나무·새 이름 3가지 알아보기', 'explore', { joy: 4, values: ['배움', '자연'], inquiryId: q2.id }),
-    ex(addDays(lw, 5), '토요 숲길 산책 모임 참여', 'relation', { joy: 5, with: 'with', values: ['관계', '자연', '평온'], inquiryId: q2.id, reflection: D.reflectionFlow.map((f, i) => ({ k: f.k, q: f.q, a: ['동네 숲길을 5명과 90분 걸었다.', '처음 만난 분이 직박구리 소리를 알려 줬을 때.', '편안하고 에너지가 채워졌다.', '관계, 자연', '다음 주는 혼자 걸으며 이번에 들은 새를 찾아보고 싶다.'][i] })) }),
-    ex(addDays(lw, 6), '아무것도 하지 않는 30분', 'rest', { joy: 3, energy: 'flat', values: ['평온'] }),
-    ex(addDays(wk, Math.min(1, todayIdx())), '도서관에서 숲 생태 책 고르기', 'explore', { joy: 4, values: ['배움'], inquiryId: q2.id, selfChosen: 'yes' })
-  ];
-  S.checkins = [{ week: lw2, satisfaction: 2, autonomy: 2, clarity: 2, burden: 2, note: '', at: ago(14) }, { week: lw, satisfaction: 4, autonomy: 4, clarity: 3, burden: 1, note: '함께 걷는 게 좋았다.', at: ago(7) }];
-  const w = week(wk); w.free = { '1-pm': true, '2-pm': true, '5-am': true, '6-pm': true };
-  w.plans = [{ id: uid(), t: '겨울 새 이름 알아보기', c: 'explore', m: 45, day: 1, part: 'pm', done: todayIdx() > 1, inq: q2.id }, { id: uid(), t: '책 한 챕터 읽고 세 줄 남기기', c: 'explore', m: 40, day: 2, part: 'pm', done: false }, { id: uid(), t: '혼자 숲길 걸으며 새 소리 찾기', c: 'experience', m: 90, day: 5, part: 'am', done: false, inq: q2.id }, { id: uid(), t: '창밖·하늘 바라보며 차 한 잔', c: 'rest', m: 20, day: 6, part: 'pm', done: false }];
-  S.gatherInterest = ['g1'];
-  const pl = ['취향', '취미', '교양', '나눔']; S.experiences.forEach((e, i) => { e.pillars = [pl[i % 4]]; e.together = []; });
-  S.experiences[3].together = [{ from: '숙진', answers: [{ q: '그날 가장 기억에 남는 장면은?', a: '직박구리 소리에 다 같이 멈춰 섰던 순간.' }], at: ago(6), mode: '오프라인' }];
-  S.share.profile = { name: '', intro: '숲과 동네 이야기를 좋아하는 사람', teach: [{ t: '엑셀 기초', desc: '가계부 정리부터', mode: '온라인' }], learn: [{ t: '동네 나무·들꽃 이름', desc: '', mode: '오프라인' }], contact: '' };
-  S.share.sessions = [{ id: uid(), role: 'learner', who: '숲길 할머니', topic: '동네 나무 이름 산책', date: addDays(lw, 5), hours: 1.5, mode: '오프라인', thanked: true }, { id: uid(), role: 'mentor', who: '동네 청년 H', topic: '엑셀 가계부 만들기', date: addDays(lw, 3), hours: 2, mode: '온라인', confirmed: true }];
-  S.wallet.tx.push({ id: uid(), kind: 'time', amt: 1.5, dir: 'out', who: '숲길 할머니', memo: '동네 나무 이름 산책', src: 'session', at: ago(9) }, { id: uid(), kind: 'sun', amt: 2, dir: 'out', who: '숲길 할머니', memo: '덕분에 숲이 달라 보여요', src: 'gift', at: ago(9) }, { id: uid(), kind: 'time', amt: 2, dir: 'in', who: '동네 청년 H', memo: '엑셀 가계부 만들기', src: 'session', at: ago(10) }, { id: uid(), kind: 'sun', amt: 3, dir: 'in', who: '동네 청년 H', memo: '차근차근 알려 주셔서 고마워요', src: 'gift', at: ago(10) }, { id: uid(), kind: 'salt', amt: 1, dir: 'in', who: '동네 청년 H', memo: '', src: 'gift', at: ago(10) });
-  S.diag = [{ id: uid(), tool: 'pillars', at: ago(15), scores: { 취향: 0.5, 취미: 0.33, 교양: 0.58, 나눔: 0.25 }, data: {} }, { id: uid(), tool: 'pillars', at: ago(1), scores: { 취향: 0.58, 취미: 0.5, 교양: 0.67, 나눔: 0.5 }, data: {} }, { id: uid(), tool: 'values', at: ago(14), scores: {}, data: { top: ['내면의 평화', '우정', '생태', '지식', '너그러움'], very: [], imp: [] } }, { id: uid(), tool: 'wheel', at: ago(14), scores: { '몸과 건강': 0.6, '마음과 쉼': 0.4, '관계와 가족': 0.7, '배움과 교양': 0.6, '취미와 놀이': 0.3, '취향과 아름다움': 0.5, '나눔과 공동체': 0.3, '일과 성장': 0.6 }, data: { focus: '취미와 놀이' } }];
-  ui.ob = null; save(); closeModal(); toast('예시 데이터를 불러왔어요'); go('home'); render();
-}
+function loadDemo() { closeModal(); go('demo'); }
 
 /* ---------- boot ---------- */
 initCloud();

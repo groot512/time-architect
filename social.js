@@ -76,7 +76,7 @@ async function shareLink(type, data, title, note = '', text = '') {
   const url = await makeLink(type, data);
   S.share.sentCount = (S.share.sentCount || 0) + 1; save();
   window._share = { url, title, text };
-  openModal(`<h2>${esc(title)}</h2><p class="small muted mt0">${note || '링크를 받은 사람만 내용을 볼 수 있어요. 서버에 저장되지 않고 링크 안에 내용이 담겨 있어요.'}</p>
+  openModal(`<h2>${esc(title)}</h2><p class="small muted mt0">${note || '링크 자체에 내용이 담겨요. 전달받거나 다시 전달받은 누구나 열 수 있어요.'}</p>
   <label class="f">공유 링크</label><input type="text" readonly value="${esc(url)}" onclick="this.select()">
   <p class="tiny muted">링크 길이 ${url.length}자 · 카카오톡, 문자, 메일 어디에나 붙여 넣을 수 있어요. 링크를 가진 사람은 누구나 열 수 있으니 민감한 내용은 빼고 보내세요.</p>
   ${text ? `<details class="mt8"><summary>텍스트로 보기</summary><pre style="white-space:pre-wrap;font-family:inherit;font-size:13px;background:var(--sand);padding:10px;border-radius:10px;max-height:180px;overflow:auto">${esc(text)}</pre></details>` : ''}
@@ -191,21 +191,22 @@ function toggleMethodDone(id, ri) { const r = inq(id).methods[ri]; r.done = !r.d
 function delMethod(id, ri) { inq(id).methods.splice(ri, 1); save(); render(); }
 function shareInqModal(id) {
   const q = inq(id);
-  openModal(`<h2>탐구 공유하기</h2><p class="small muted mt0">“${esc(q.question)}” 중 무엇을 나눌지 골라요. 사유 노트는 기본으로 빠져 있어요.</p>
-  <div class="chips">${chip('shI', '하위 질문', true)}${chip('shI', '관점별 생각', true)}${chip('shI', '탐구 방법 기록', true)}${chip('shI', '자료와 출처', true)}${chip('shI', '바뀐 생각', true)}${chip('shI', '사유 노트', false)}</div>
-  <label class="f" for="shName">보내는 사람 이름</label><input type="text" id="shName" value="${esc(myName())}">
+  openModal(`<h2>탐구 공유하기</h2><p class="small muted mt0">“${esc(q.question)}”에 어떤 내용을 더 담을지 골라요. 질문만 기본으로 담겨요. 전달 가능한 링크이므로 이름이나 민감한 내용은 빼 주세요.</p>
+  <div class="chips">${chip('shI', '탐구 이유', false)}${chip('shI', '하위 질문', false)}${chip('shI', '관점별 생각', false)}${chip('shI', '탐구 방법 기록', false)}${chip('shI', '자료와 출처', false)}${chip('shI', '바뀐 생각', false)}${chip('shI', '사유 노트', false)}</div>
+  <label class="f" for="shName">보내는 사람 이름</label><input type="text" id="shName" placeholder="비워 두면 익명">
   <div class="row mt24"><button class="btn ghost" onclick="closeModal()">취소</button><button class="btn" onclick="doShareInq('${id}')">링크 만들기</button></div>`);
 }
 function doShareInq(id) {
   const q = inq(id), inc = picked('shI'), from = val('shName') || '익명';
-  const data = { from, q: { question: q.question, why: q.why, interests: q.interests } };
+  const data = { from, q: { question: q.question } };
+  if (inc.includes('탐구 이유')) data.q.why = q.why;
   if (inc.includes('하위 질문')) data.q.subqs = q.subqs.map((s) => ({ t: s.t, done: s.done }));
   if (inc.includes('관점별 생각')) data.q.lenses = Object.fromEntries(Object.entries(q.lenses).filter(([, v]) => v));
   if (inc.includes('탐구 방법 기록')) data.q.methods = (q.methods || []).map((r) => ({ n: METHODS.find((m) => m.k === r.k).n, notes: r.notes }));
   if (inc.includes('자료와 출처')) data.q.sources = q.sources;
   if (inc.includes('바뀐 생각') && q.insight) data.q.insight = q.insight;
   if (inc.includes('사유 노트')) data.q.notes = q.notes.map((n) => n.t);
-  const md = [`# ${q.question}`, q.why || '', ...(data.q.subqs || []).map((s) => `- ${s.t}`), ...Object.entries(data.q.lenses || {}).map(([k, v]) => `- ${k}: ${v}`), ...(data.q.sources || []).map((s) => `- 출처: ${s.title || ''} ${s.url}`), data.q.insight ? `\n바뀐 생각: ${data.q.insight}` : ''].filter(Boolean).join('\n');
+  const md = [`# ${q.question}`, data.q.why || '', ...(data.q.subqs || []).map((s) => `- ${s.t}`), ...Object.entries(data.q.lenses || {}).map(([k, v]) => `- ${k}: ${v}`), ...(data.q.sources || []).map((s) => `- 출처: ${s.title || ''} ${s.url}`), data.q.insight ? `\n바뀐 생각: ${data.q.insight}` : ''].filter(Boolean).join('\n');
   q.shared = (q.shared || 0) + 1;
   shareLink('inq', data, '탐구 공유 링크', '', md);
 }
@@ -431,9 +432,9 @@ function visionBanner() {
   return `<div class="card sage mt16"><div class="row between"><div><div class="eyebrow">우리의 방향</div><b style="font-size:17px">사람을 사람답게, 아름다운 나 = 나다운 나</b><div class="chips mt8">${PILLARS.map((p) => `<span class="tag gold" title="${esc(p.d)}">${p.k}</span>`).join('')}</div></div><button class="btn sm" onclick="go('diagnose')">나다움 진단</button></div></div>`;
 }
 function vVision() {
-  return `<div class="eyebrow">비전 · Vision</div><h1>사람을 사람답게</h1>
-  <p class="lead">AI가 일을 대신할수록, 사람을 사람답게 만드는 것은 효율이 아니라 취향, 취미, 교양, 그리고 나눔일지도 몰라요. 시간의 설계자는 이 네 가지를 길러 가는 플랫폼을 지향해요.</p>
-  <div class="grid g2">${PILLARS.map((p, i) => `<div class="card"><div class="principle"><span class="n">${i + 1}</span><div><h3 class="mt0">${p.k}</h3><p class="muted mt0">${p.d}</p><p class="small mt0">${['나다움 진단 · 경험 회고에서 “아름답다고 느낀 것”을 기록해 나만의 취향 지도를 만들어요.', '관심사 기반 활동과 작은 모임으로 대가 없는 몰입을 일상에 들여요.', '탐구 노트와 11가지 탐구 방법으로 질문을 오래 품고, 다른 관점을 만나요.', '누구나 멘토이자 배우는 사람. 시간·햇살·소금으로 돈 없이 가치를 주고받아요.'][i]}</p></div></div></div>`).join('')}</div>
+  return `<div class="eyebrow">비전 · Vision</div><h1>나답게 살고, 함께 나누기</h1>
+  <p class="lead">AI가 일을 대신할수록, 사람을 사람답게 만드는 것은 효율이 아니라 취향, 취미, 교양, 그리고 나눔일지도 몰라요. 저마다 좋아하는 것을 해보고, 서로의 경험을 나누며 조금씩 달라질 수 있어요.</p>
+  <div class="grid g2">${PILLARS.map((p, i) => `<div class="card"><div class="principle"><span class="n">${i + 1}</span><div><h3 class="mt0">${p.k}</h3><p class="muted mt0">${p.d}</p><p class="small mt0">${['나다움 진단 · 경험 회고에서 “아름답다고 느낀 것”을 기록해 나만의 취향 지도를 만들어요.', '관심사 기반 활동과 작은 모임으로 대가 없는 몰입을 일상에 들여요.', '탐구 노트와 11가지 탐구 방법으로 질문을 오래 품고, 다른 관점을 만나요.', '가르칠 만큼 잘하지 않아도, 오늘 배운 한 가지를 누군가와 나눌 수 있어요.'][i]}</p></div></div></div>`).join('')}</div>
   <section><h2>단계별 방향</h2><div class="card flat"><ul class="list small">
   <li><b>지금 (MVP)</b> 개인의 발견·설계·실천·성찰, 셀프 진단, 링크로 나누는 탐구·회고·감사</li>
   <li><b>다음 (검증 후)</b> 계정과 동기화, 동네·관심사 기반 멘토·배움 매칭, 가치 기록의 상호 확인</li>

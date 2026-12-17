@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나답게, 아름답게 | 이번 주에 해볼 작은 일</title>
+<meta name="description" content="좋아하는 것을 발견하고, 직접 해보고, 배운 것을 이웃과 나눠요. 로그인 없이 일상에서 해볼 작은 일 하나로 시작해 보세요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="나답게, 아름답게">
+<meta property="og:description" content="좋아하는 것을 발견하고, 직접 해보고, 배운 것을 이웃과 나눠요.">
+<meta property="og:image" content="https://groot512.github.io/time-architect/icon-512.png">
+<link rel="canonical" href="https://groot512.github.io/time-architect/start.html">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{color-scheme:light;--ink:#21382f;--green:#254d3d;--paper:#f7f4ea;--edge:#dce4d8}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:1rem/1.7 system-ui,sans-serif}
+main{max-width:790px;margin:auto;padding:clamp(28px,7vw,86px) 22px}
+.hero{background:#e2ede2;border:1px solid var(--edge);padding:clamp(22px,6vw,54px);border-radius:26px}
+h1{font-size:clamp(2.2rem,8vw,4.2rem);line-height:1.12;letter-spacing:-.045em;margin:.2em 0}.eyebrow{color:#365d45;font-weight:700}
+a{color:#254d3d}.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:24px}
+a.btn{background:var(--green);color:white;padding:12px 17px;border-radius:12px;text-decoration:none;font-weight:700}
+a:focus-visible{outline:3px solid #97631d;outline-offset:3px}.card{margin-block:20px;padding:18px 22px;background:#fffdf7;border:1px solid var(--edge);border-radius:16px}
+</style>
+<script src="small.js?v=0.4.0" defer></script>
+</head>
+<body><main>
+<section class="hero">
+<p class="eyebrow">취향 · 취미 · 교양 · 나눔</p>
+<h1>나답게, 아름답게</h1>
+<p>좋아하는 것을 발견하고, 직접 해보고, 배운 것을 이웃과 나눠요.</p>
+<div class="card" id="invitation" hidden><h2 id="activityTitle"></h2><p id="activityQuestion"></p></div>
+<div class="actions"><a class="btn" id="activityStart" href="./#/small">이번 주에 해볼 작은 일 고르기</a><a href="./#/demo">예시 보기</a></div>
+<p><small>로그인 없이 시작할 수 있어요. 선택과 기록은 앱을 열고 직접 해야 생겨요.</small></p>
+</section>
+<p>내가 좋아하는 것이 무엇인지, 다른 사람은 같은 순간에 무엇을 보았는지. 작은 경험 하나면 이야기를 시작할 수 있어요.</p>
+</main>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const id = new URLSearchParams(location.search).get('a');
+  const activity = smallItem(id);
+  if (!activity) return;
+  document.getElementById('invitation').hidden = false;
+  document.getElementById('activityTitle').textContent = activity.title;
+  document.getElementById('activityQuestion').textContent = activity.question;
+  const link = document.getElementById('activityStart');
+  link.href = './#/small/' + id;
+  link.textContent = '이 활동 해보기';
+});
+</script>
+</body></html>

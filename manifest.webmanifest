@@ -1,7 +1,7 @@
 {
-  "name": "시간의 설계자 · The Time Architect",
-  "short_name": "시간의 설계자",
-  "description": "AI가 돌려준 시간을 탐구, 목적, 관계, 경험으로 연결하는 개인 삶의 운영체제",
+  "name": "나답게, 아름답게",
+  "short_name": "나답게",
+  "description": "좋아하는 것을 발견하고, 직접 해보고, 배운 것을 이웃과 나누는 곳",
   "start_url": "./index.html#/home",
   "scope": "./",
   "display": "standalone",

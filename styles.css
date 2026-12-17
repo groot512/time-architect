@@ -229,3 +229,12 @@ input[type=file]{max-width:100%}
   .weekm{grid-template-columns:34px repeat(var(--parts),minmax(0,1fr));gap:4px}
 }
 @keyframes sheet{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+
+/* v0.4: lead with an experience, not an account */
+.small-home { margin: 0 0 16px; }
+.small-home h2, .small-tile h2 { margin-top: 12px; }
+.small-tile { text-decoration: none; color: inherit; display: block; }
+.small-tile:focus-visible, .small-tile:hover { outline: 2px solid #166456; outline-offset: 2px; }
+.small-actions { align-items: stretch; }
+.small-tiles { margin-top: 20px; }
+@media (max-width: 560px) { .small-tiles { grid-template-columns: minmax(0,1fr); } .small-actions .btn { flex: 1 1 100%; } }
